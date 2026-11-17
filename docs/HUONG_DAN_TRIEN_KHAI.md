@@ -224,6 +224,13 @@ Viết `isaaclab_training/go2_lidar/go2_lidar/terrain/occupancy_terrain.py`:
 
 **Mục tiêu:** có số liệu "trước" để so.
 
+> **Trạng thái 2026-11-17:** code xong (commit `5ff7772`). Chạy:
+> `cd large-scale-DRL-exploration && python eval_driver.py` (env `ros2-torch`, CPU, ~2–3 h cho 150 map × 5 cách).
+> Các cách: `drl` (argmax), `drl_sample`, `drl_guard` (argmax + chống lặp như `AVOID_OSCILLATION` của
+> ROS planner), `nearest`, `utility`. Phát hiện: argmax có thể kẹt vòng A-B-A-B khi frontier còn lại ở
+> xa hơn ~40 m (ngoài `UPDATING_MAP_SIZE/2`), ví dụ `tunnel_1` → dùng `drl_guard` làm số chính.
+> Checkpoint: `model/ariadne_ros/checkpoint.pth` (copy từ ROS planner, nạp khớp `PolicyNet`).
+
 **Làm gì** trong `large-scale-DRL-exploration/`:
 1. **Đọc bản đồ** (`env.py: import_ground_truth`): hiện chỉ đọc thư mục `maps` và luôn
    `block_reduce(…, 2)`.
@@ -255,6 +262,11 @@ paper.
 ## Bước 5: Sửa môi trường 2D để "trung thực" với navigator
 
 **Mục tiêu:** môi trường train phản ánh việc navigator có thể thất bại.
+
+> **Trạng thái 2026-11-17:** code xong + 5 unit test qua (commit `d2f5f85`):
+> `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests -q`. Hệ số trong `nav_outcome.DEFAULT_COEFFS`
+> là **giả định**; thay bằng `NAV_OUTCOME_JSON` sau Bước 3. Eval có outcome model:
+> `python eval_driver.py --nav-outcome default` (hoặc đường dẫn json).
 
 **Làm gì:**
 

@@ -182,11 +182,11 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="b54" edge="1" parent="1" source="b27" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#2f6fb5;fontColor=#2f6fb5;fontStyle=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.2;exitY=0;exitDx=0;exitDy=0;entryX=0.2;entryY=1;entryDx=0;entryDy=0;" target="b26" value="sub-goal kế / xong">
+        <mxCell id="b54" edge="1" parent="1" source="b27" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#2f6fb5;fontColor=#2f6fb5;fontStyle=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.2;exitY=0;exitDx=0;exitDy=0;entryX=0.2;entryY=1;entryDx=0;entryDy=0;" target="b26" value="/nav_outcome">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="b55" edge="1" parent="1" source="b27" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#2f6fb5;fontColor=#2f6fb5;fontStyle=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="b25" value="blocked">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="b55" edge="1" parent="1" source="b26" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#2f6fb5;fontColor=#2f6fb5;fontStyle=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.08;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="b25" value="/waypoint_outcome&lt;br&gt;(blocked / timeout / fell)">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="675" y="276" /><mxPoint x="322" y="276" /></Array></mxGeometry>
         </mxCell>
         <mxCell id="b56" edge="1" parent="1" source="b25" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#7b4fa6;fontColor=#7b4fa6;fontStyle=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.85;entryY=1;entryDx=0;entryDy=0;" target="b22" value="che cạnh">
           <mxGeometry relative="1" as="geometry">
@@ -380,7 +380,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="f43" value="blocked / timeout" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#2f6fb5;fontColor=#2f6fb5;fontStyle=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="f23" target="f24">
+        <mxCell id="f43" value="blocked / timeout / fell&lt;br&gt;(splitter → /waypoint_outcome)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#2f6fb5;fontColor=#2f6fb5;fontStyle=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="f23" target="f24">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="f44" value="reached" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#2f6fb5;fontColor=#2f6fb5;fontStyle=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="f23" target="f25">

@@ -1,0 +1,145 @@
+"""Gate tests for step 9 (no ROS needed): sub-goal cutting, anti-jitter, outcome state machine.
+
+    cd deployment/interface && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest test -q
+"""
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from interface.grid_path import Grid, cut_subgoals, plan_subgoals  # noqa: E402
+from interface.monitor_core import MonitorParams, OutcomeMonitor, projected_gravity_z  # noqa: E402
+from interface.splitter_core import SplitterParams, SubgoalSplitter  # noqa: E402
+
+RES = 0.1
+
+
+def empty_grid(w=200, h=200):
+    return Grid(np.zeros((h, w), np.int16), 0.0, 0.0, RES)  # 20 x 20 m, all free
+
+
+def wall_grid():
+    g = empty_grid()
+    g.occ[0:150, 100:103] = 100  # wall at x = 10 m from y = 0 to 15 m, gap above
+    return g
+
+
+def spacing_ok(start, subgoals, max_spacing):
+    pts = np.vstack([start, subgoals])
+    return np.all(np.hypot(*np.diff(pts, axis=0).T) <= max_spacing + 1e-6)
+
+
+def test_cut_straight_line():
+    sg = cut_subgoals(np.array([[0, 0], [10, 0]]), 3.2)
+    assert np.allclose(sg[-1], [10, 0])
+    assert len(sg) == 4 and spacing_ok([0, 0], sg, 3.2)
+
+
+def test_cut_adds_corner_at_sharp_turn():
+    sg = cut_subgoals(np.array([[0, 0], [2, 0], [2, 2]]), 10.0, turn_split_deg=60)
+    assert any(np.allclose(p, [2, 0]) for p in sg)  # 90 deg corner kept
+    sg2 = cut_subgoals(np.array([[0, 0], [2, 0], [4, 0.5]]), 10.0, turn_split_deg=60)
+    assert len(sg2) == 1  # gentle bend: only the waypoint
+
+
+def test_plan_detours_around_wall():
+    g = wall_grid()
+    sg, corners, mode = plan_subgoals(g, (5, 5), (15, 5), robot_radius=0.35, max_spacing=3.2)
+    assert mode == "known"
+    assert np.allclose(sg[-1], [15, 5])
+    assert corners[:, 1].max() > 15.0  # went over the top of the wall
+    assert spacing_ok([5, 5], sg, 3.2)
+
+
+def test_plan_falls_back_to_straight():
+    g = empty_grid()
+    g.occ[:, 100:103] = 100  # full wall: no path
+    sg, _, mode = plan_subgoals(g, (5, 5), (15, 5), 0.35, 3.2)
+    assert mode == "straight" and np.allclose(sg[-1], [15, 5])
+
+
+def test_splitter_anti_jitter_and_aggregation():
+    sp = SubgoalSplitter(SplitterParams(reliable_range=4.0))  # spacing 3.2
+    g = empty_grid()
+    assert sp.on_waypoint((12, 2), (2, 2), g)
+    n = len(sp.plan.subgoals)
+    assert n == 4
+    assert not sp.on_waypoint((13, 2.5), (2, 2), g)  # < 2 m change -> keep plan
+    first = sp.current_goal().copy()
+    # robot already past half of the first leg -> new waypoint keeps the active sub-goal
+    assert sp.on_waypoint((2, 15), (4.0, 2), g)
+    assert np.allclose(sp.current_goal(), first)
+    # walk through all sub-goals
+    events = []
+    while sp.current_goal() is not None:
+        changed, ev = sp.on_outcome("reached", sp.current_goal())
+        if ev:
+            events.append(ev)
+    assert events and events[-1]["outcome"] == "reached" and events[-1]["waypoint"] == [2, 15]
+
+
+def test_splitter_blocked_reports_waypoint_and_ignores_repeat():
+    sp = SubgoalSplitter(SplitterParams(reliable_range=4.0))
+    g = empty_grid()
+    sp.on_waypoint((12, 2), (2, 2), g)
+    changed, ev = sp.on_outcome("blocked", (3, 2))
+    assert ev["outcome"] == "blocked" and ev["edge_from"] == [2, 2] and sp.current_goal() is None
+    for _ in range(sp.p.retry_after_msgs):
+        assert not sp.on_waypoint((12, 2), (3, 2), g)  # planner re-sent the failed waypoint: ignore
+    assert sp.on_waypoint((12, 2), (3, 2), g)  # ...but retry eventually (no deadlock)
+    sp.on_outcome("blocked", (3, 2))
+    assert sp.on_waypoint((2, 12), (3, 2), g)  # a different waypoint is accepted
+
+
+def test_monitor_reached_blocked_timeout_fell():
+    p = MonitorParams()
+    m = OutcomeMonitor(p)
+    m.set_goal((3, 0), (0, 0), 0.0)
+    for k in range(1, 30):
+        ev = m.update((0.1 * k, 0), 0.1 * k)
+        if ev:
+            break
+    assert ev["outcome"] == "reached"
+
+    m.set_goal((5, 0), (0, 0), 0.0)
+    ev = None
+    t = 0.0
+    while ev is None:
+        t += 0.05
+        ev = m.update((1.0, 0), t)  # stuck at 1 m
+    assert ev["outcome"] == "blocked" and 4.0 < ev["t"] < 4.3
+
+    m.set_goal((5, 0), (0, 0), 0.0)  # creeping 0.1 m per 1.5 s... progress every 3 s keeps it alive
+    ev, t, x = None, 0.0, 0.0
+    while ev is None:
+        t += 0.05
+        x = min(4.0, 0.21 * int(t / 3.0))
+        ev = m.update((x, 0), t)
+    assert ev["outcome"] == "timeout" and abs(ev["t"] - (3 * 5 / p.v_nom + 5)) < 0.1
+
+    m.set_goal((5, 0), (0, 0), 0.0)
+    ev = m.update((0.1, 0), 0.1, gravity_z=projected_gravity_z(0.7071, 0.7071, 0, 0))  # rolled 90 deg
+    assert ev["outcome"] == "fell"
+    assert projected_gravity_z(1, 0, 0, 0) == -1.0
+
+
+def test_monitor_ignores_republished_goal():
+    m = OutcomeMonitor()
+    assert m.set_goal((3, 0), (0, 0), 0.0)
+    assert not m.set_goal((3.01, 0), (0.5, 0), 1.0)
+    assert m.goal_id == 1
+
+
+def test_splitter_follows_route_changes_without_jitter():
+    sp = SubgoalSplitter(SplitterParams(reliable_range=4.0))  # spacing 3.2
+    g = empty_grid()
+    sp.on_waypoint((14, 2), (2, 2), g)  # route along y = 2: sub-goals 5.2, 8.4, 11.6, 14
+    active = sp.current_goal().copy()
+    assert not sp.on_waypoint((10, 2), (2.5, 2), g)  # nearer node on the same route: truncate
+    assert np.allclose(sp.current_goal(), active) and np.allclose(sp.plan.subgoals[-1], [10, 2])
+    assert not sp.on_waypoint((14, 2), (2.6, 2), g)  # farther again, same direction: extend
+    assert np.allclose(sp.current_goal(), active) and np.allclose(sp.plan.subgoals[-1], [14, 2])
+    assert spacing_ok([2, 2], sp.plan.subgoals, 3.2)
+    assert sp.on_waypoint((2, 14), (2.7, 2), g)  # a genuinely different direction: replan

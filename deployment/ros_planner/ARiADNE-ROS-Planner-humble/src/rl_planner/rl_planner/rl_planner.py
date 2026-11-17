@@ -10,8 +10,9 @@ from numpy import pad
 import torch
 import os
 import time
+import json
 from ament_index_python.packages import get_package_share_directory
-from std_msgs.msg import Float32, Header
+from std_msgs.msg import Float32, Header, String
 from nav_msgs.msg import OccupancyGrid, Odometry
 from geometry_msgs.msg import Point, PointStamped
 from visualization_msgs.msg import Marker
@@ -88,7 +89,24 @@ class Runner(Node):
         self.declare_parameter('replanning_frequency', 2.5)
         frequency = self.get_parameter('replanning_frequency').value
 
-        self.model_file = "checkpoint.pth"
+        # utility normalisation range (0 -> UTILITY_RANGE, upstream). Set to the training SENSOR_RANGE
+        # when running a checkpoint trained with the large-scale repo (see interface launch / guide).
+        self.declare_parameter('utility_norm_range', 0.0)
+        parameter.UTILITY_NORM_RANGE = self.get_parameter('utility_norm_range').value or None
+
+        self.declare_parameter('blocked_ttl_replans', parameter.BLOCKED_TTL)
+        parameter.BLOCKED_TTL = self.get_parameter('blocked_ttl_replans').value
+
+        self.declare_parameter('model_file', 'checkpoint.pth')
+
+        # derived values must follow the ROS parameters (parameter.py computes them from defaults)
+        parameter.UPDATING_MAP_SIZE = 4 * parameter.SENSOR_RANGE + 4 * parameter.NODE_RESOLUTION
+        self.get_logger().info(
+            f"node_res {parameter.NODE_RESOLUTION}, sensor_range {parameter.SENSOR_RANGE}, "
+            f"utility_range {parameter.UTILITY_RANGE}, utility_norm {parameter.UTILITY_NORM_RANGE or parameter.UTILITY_RANGE}, "
+            f"frontier_cell {parameter.FRONTIER_CELL_SIZE}, updating_map {parameter.UPDATING_MAP_SIZE}")
+
+        self.model_file = self.get_parameter('model_file').value
 
         self.robot_location = None
         self.robot_cell = None
@@ -99,6 +117,9 @@ class Runner(Node):
         self.next_waypoint = None
         self.done = False
         self.save_mode = False
+        # navigator feedback (interface package): edges the navigator failed on, masked for a while
+        self.blocked = {}  # edge_key -> last replan step at which it is still masked
+        self.waypoint_origin = {}  # (x, y) waypoint -> graph node it was planned from
 
         qos = QoSProfile(
             depth=10,
@@ -118,6 +139,8 @@ class Runner(Node):
             qos_profile=qos
         )
         
+        self.outcome_sub = self.create_subscription(String, '/waypoint_outcome', self.waypoint_outcome_callback, 10)
+
         self.waypoint_pub = self.create_publisher(PointStamped, '/way_point', 10)
         self.run_time_pub = self.create_publisher(Float32, '/runtime', 10)
         self.edge_pub = self.create_publisher(Marker, '/edge', 10)
@@ -152,6 +175,7 @@ class Runner(Node):
                            len(self.next_waypoint_list) > 0):
                         next_waypoint = self.next_waypoint_list.pop(0)
                     
+                    self._remember_origin(next_waypoint, self.next_waypoint)
                     self.next_waypoint = next_waypoint
                     self.history_waypoint_list.append((self.next_waypoint[0], self.next_waypoint[1]))
                     
@@ -178,6 +202,7 @@ class Runner(Node):
                 pass
             else:
                 self.robot_location = self.next_waypoint
+                self._remember_origin(self.next_waypoint_list[0], self.next_waypoint)
                 self.next_waypoint = self.next_waypoint_list.pop(0)
                 waypoint_msg = self.waypoint_wrapper(self.next_waypoint)
                 self.waypoint_pub.publish(waypoint_msg)
@@ -208,7 +233,7 @@ class Runner(Node):
             return
 
         t2 = time.time()
-        observation = self.robot.get_observation(self.robot_location)
+        observation = self.robot.get_observation(self.robot_location, self.active_blocked_edges())
         t3 = time.time()
 
         next_location, next_node_index = self.robot.select_next_waypoint(observation)
@@ -242,6 +267,9 @@ class Runner(Node):
                 self.get_logger().warning("Switch to save mode")
 
         self.next_waypoint = self.next_waypoint_list.pop(0)
+        self._remember_origin(self.next_waypoint, robot_node_location)
+        if len(self.next_waypoint_list) > 0:
+            self._remember_origin(self.next_waypoint_list[0], self.next_waypoint)
         waypoint_msg = self.waypoint_wrapper(self.next_waypoint)
 
         run_time = Float32()
@@ -253,6 +281,49 @@ class Runner(Node):
         self.step += 1
         if self.publish_graph:
             self.visualize_graph()
+
+    def _remember_origin(self, waypoint, origin):
+        if waypoint is None or origin is None:
+            return
+        key = (round(float(waypoint[0]), 1), round(float(waypoint[1]), 1))
+        self.waypoint_origin[key] = (round(float(origin[0]), 1), round(float(origin[1]), 1))
+        if len(self.waypoint_origin) > 500:  # bounded memory
+            self.waypoint_origin.pop(next(iter(self.waypoint_origin)))
+
+    def active_blocked_edges(self):
+        return {e for e, until in self.blocked.items() if until >= self.step}
+
+    def waypoint_outcome_callback(self, msg):
+        """Navigator outcome for a whole waypoint (from interface/subgoal_splitter_node).
+
+        blocked / timeout / fell: mask the graph edge(s) leading to that waypoint for BLOCKED_TTL
+        replans (same rule as the 2D training env) and replan immediately.
+        """
+        try:
+            ev = json.loads(msg.data)
+        except ValueError:
+            self.get_logger().warning(f"bad /waypoint_outcome: {msg.data}")
+            return
+        if ev.get("outcome") not in ("blocked", "timeout", "fell"):
+            return
+        wp = (round(float(ev["waypoint"][0]), 1), round(float(ev["waypoint"][1]), 1))
+        origins = set()
+        if wp in self.waypoint_origin:
+            origins.add(self.waypoint_origin[wp])
+        if self.robot_location is not None and len(self.robot.node_manager.nodes_dict) > 0:
+            nearest = self.robot.node_manager.nodes_dict.nearest_neighbors(self.robot_location.tolist(), 1)[0]
+            origins.add((round(float(nearest.data.coords[0]), 1), round(float(nearest.data.coords[1]), 1)))
+        for origin in origins:
+            if origin != wp:
+                self.blocked[edge_key(origin, wp)] = self.step + parameter.BLOCKED_TTL
+        self.get_logger().warning(f"navigator {ev['outcome']} towards {wp}; masking {len(origins)} edge(s), replanning")
+        # drop pending waypoints and loop-avoidance history, then replan now (not at the next tick)
+        self.next_waypoint_list = []
+        self.history_waypoint_list = []
+        self.save_mode = False
+        if self.next_waypoint is not None and self.robot_location is not None:
+            self.next_waypoint = np.array(self.robot_location, dtype=float)
+        self.run()
 
     def get_map_callback(self, msg):
         t1 = time.time()

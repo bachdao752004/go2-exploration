@@ -284,3 +284,8 @@ class MapInfo:
         self.map = map
         self.map_origin_x = map_origin_x
         self.map_origin_y = map_origin_y
+
+
+def edge_key(a, b):
+    """Undirected graph edge key (coordinates rounded to 0.1 m, like the node quad-tree keys)."""
+    return frozenset(((round(float(a[0]), 1), round(float(a[1]), 1)), (round(float(b[0]), 1), round(float(b[1]), 1))))

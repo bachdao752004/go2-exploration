@@ -11,6 +11,10 @@ MIN_UTILITY = 3  # if the number observable frontiers is less than this value, c
 FRONTIER_CELL_SIZE = 1 * CELL_SIZE  # downsample the frontiers based on this value
 
 UPDATING_MAP_SIZE = 4 * SENSOR_RANGE + 4 * NODE_RESOLUTION  # the minimal map that contains all possible updating nodes
+# (recomputed in rl_planner.py after the ROS parameters are read)
+
+UTILITY_NORM_RANGE = None  # utility normalisation range; None -> UTILITY_RANGE (upstream). Training repo uses SENSOR_RANGE.
+BLOCKED_TTL = 10  # replans a navigator-blocked edge stays masked
 
 NODE_INPUT_DIM = 4
 EMBEDDING_DIM = 128

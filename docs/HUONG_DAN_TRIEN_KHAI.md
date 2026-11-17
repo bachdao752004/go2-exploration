@@ -433,6 +433,25 @@ vật cản, không ngã. Thử thêm vài goal 1–5 m.
 
 ## Bước 9: Sub-goal Splitter và Outcome Monitor (2 node mới)
 
+> **Trạng thái 2026-11-17:** code xong, gate chạy trên CPU với thế giới 2D giả.
+> - Package ROS2 `deployment/interface/`: `subgoal_splitter_node`, `outcome_monitor_node`,
+>   `launch/interface.launch.py`; phần lõi thuần Python (`grid_path.py`, `splitter_core.py`,
+>   `monitor_core.py`) + 9 test (`test/test_interface_core.py`).
+> - Topic thực tế: splitter → planner là **`/waypoint_outcome`** (gộp theo waypoint), monitor →
+>   splitter là `/nav_outcome` (theo sub-goal). `/navigation_goal` là `geometry_msgs/Point` (frame
+>   odom, đúng như node nav của REASAN). Giả định map ≡ odom trong sim.
+> - Splitter: waypoint mới nằm trên đường đang đi → cắt ngắn; nối dài cùng hướng → nối thêm; cả hai
+>   không đổi sub-goal đang đi (ARiADNE hay đổi qua lại giữa 2 node liên tiếp). Waypoint vừa thất bại
+>   bị bỏ qua 10 lần gửi lại rồi mới thử lại (tránh kẹt).
+> - Planner (`rl_planner.py`, `agent.py`): nhận `/waypoint_outcome`, che cạnh (gốc → waypoint, và
+>   node gần robot → waypoint) trong `blocked_ttl_replans` lần replan, replan ngay. Thêm tham số
+>   `utility_norm_range`, `model_file`; tính lại `UPDATING_MAP_SIZE` theo tham số ROS. Test:
+>   `src/rl_planner/test/test_blocked_mask.py`.
+> - `launch/exploration.launch.py`: octomap + planner **với tham số lúc train** (4.0 / 16 / 0.8 /
+>   frontier 0.8 / chuẩn hóa utility theo 16) + interface. `enable_save_mode` bật (chống lặp).
+> - Gate vòng kín không cần Isaac: `deployment/interface/test/fake_world.py` (robot điểm, quét tia,
+>   `/clock` tăng tốc, `--block-prob` để giả BLOCKED).
+
 ### 9a. `subgoal_splitter_node`
 - **Nhận:** `/way_point` (PointStamped, từ ARiADNE), `/projected_map`, `/state_estimation` hoặc
   `/odom`, `/nav_outcome`.

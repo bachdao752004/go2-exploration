@@ -190,7 +190,8 @@ class Agent:
 
         return all_key_node_coords, utility, guidepost, adjacent_matrix, current_index, neighbor_indices
 
-    def get_observation(self, robot_location):
+    def get_observation(self, robot_location, blocked=None):
+        """blocked: set of utils.edge_key() edges that the navigator failed on (masked in the pointer)."""
 
         node_coords = deepcopy(self.key_node_coords)
         node_utility = self.key_utility.reshape(-1, 1)
@@ -205,7 +206,9 @@ class Agent:
         node_coords = np.concatenate((node_coords[:, 0].reshape(-1, 1) - current_node_coords[0],
                                       node_coords[:, 1].reshape(-1, 1) - current_node_coords[1]),
                                      axis=-1) / parameter.UPDATING_MAP_SIZE / 2
-        node_utility = node_utility / (parameter.UTILITY_RANGE * 3.14 // parameter.FRONTIER_CELL_SIZE)
+        # normalisation must match training (large-scale repo: SENSOR_RANGE*3.14//FRONTIER_CELL_SIZE)
+        norm_range = parameter.UTILITY_NORM_RANGE or parameter.UTILITY_RANGE
+        node_utility = node_utility / (norm_range * 3.14 // parameter.FRONTIER_CELL_SIZE)
         node_inputs = np.concatenate((node_coords, node_utility, node_guidepost), axis=1)
         node_inputs = torch.FloatTensor(node_inputs).unsqueeze(0).to(self.device)
 
@@ -220,6 +223,14 @@ class Agent:
 
         edge_padding_mask = torch.zeros((1, 1, k_size), dtype=torch.int16).to(self.device)
         edge_padding_mask[0, 0, current_in_edge] = 1
+        if blocked:
+            cur_idx = self.key_current_index
+            cur = self.key_node_coords[cur_idx]
+            nbs = self.key_neighbor_indices
+            hit = [j for j, idx in enumerate(nbs) if idx != cur_idx and edge_key(cur, self.key_node_coords[idx]) in blocked]
+            if hit and len(hit) < len(nbs) - 1:  # never mask every neighbour
+                for j in hit:
+                    edge_padding_mask[0, 0, j] = 1
 
         return [node_inputs, None, edge_mask, current_index, current_edge, edge_padding_mask]
 

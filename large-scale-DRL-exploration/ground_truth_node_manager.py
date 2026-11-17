@@ -1,6 +1,7 @@
 import torch
 
 from utils import *
+from nav_outcome import apply_blocked_mask
 from parameter import *
 import quads
 import matplotlib.pyplot as plt
@@ -19,7 +20,9 @@ class GroundTruthNodeManager:
 
         self.initialize_graph()
 
-    def get_ground_truth_observation(self, robot_location):
+    def get_ground_truth_observation(self, robot_location, blocked=None):
+        """blocked: same edge set as passed to Agent.get_observation, so policy and critic mask
+        the same pointer slots."""
         self.update_graph()
 
         all_node_coords = []
@@ -106,6 +109,8 @@ class GroundTruthNodeManager:
 
         edge_padding_mask = torch.zeros((1, 1, k_size), dtype=torch.int16).to(self.device)
         edge_padding_mask[0, 0, current_in_edge] = 1
+        edge_padding_mask = apply_blocked_mask(edge_padding_mask, neighbor_indices, all_node_coords,
+                                               current_index, blocked)
         padding = torch.nn.ConstantPad1d((0, K_SIZE - k_size), 1)
         edge_padding_mask = padding(edge_padding_mask)
 

@@ -23,6 +23,7 @@ from agent import Agent
 from baselines import frontier_next_waypoint
 from env import Env, list_map_files
 from model import PolicyNet
+from nav_outcome import NavOutcomeModel
 from parameter import EVAL_MAP_DIRS, MAP_DIRS, NODE_INPUT_DIM, EMBEDDING_DIM, MAX_EPISODE_STEP
 
 # The policy is size-agnostic (attention + masks); padding only matters for batched training.
@@ -49,10 +50,14 @@ def coverage_at(curve, level):
 
 
 def run_episode(job):
-    map_file, method, max_steps, lam = job
+    map_file, method, max_steps, lam, nav_json = job
     t0 = time.time()
-    torch.manual_seed(zlib.crc32(map_file[0].encode()))
-    env = Env(0, plot=False, map_file=map_file)
+    seed = zlib.crc32(map_file[0].encode())
+    torch.manual_seed(seed)
+    # nav_json: None = teleport (upstream); 'default' = placeholder coefficients; else fitted json
+    nav_model = False if nav_json is None else (
+        NavOutcomeModel() if nav_json == 'default' else NavOutcomeModel.from_json(nav_json))
+    env = Env(0, plot=False, map_file=map_file, nav_model=nav_model, seed=seed)
     robot = Agent(_POLICY, 'cpu', plot=False)
     robot.update_planning_state(env.belief_info, env.robot_location)
 
@@ -71,7 +76,7 @@ def run_episode(job):
             # 'drl_sample' = sample from the policy, as during training, with a per-map fixed seed;
             # 'drl_guard' = argmax + loop guard like the ROS planner's AVOID_OSCILLATION/SAVE_MODE:
             #   on an A-B-A-B cycle, follow nearest-frontier hops until coverage increases again.
-            observation = robot.get_observation()
+            observation = robot.get_observation(env.active_blocked_edges())
             next_location, _ = robot.select_next_waypoint(observation, greedy=(method != 'drl_sample'))
             if method == 'drl_guard':
                 if fallback_er is not None and env.explored_rate > fallback_er + 1e-4:
@@ -81,12 +86,14 @@ def run_episode(job):
                 if cycling and fallback_er is None:
                     fallback_er = env.explored_rate
                 if fallback_er is not None:
-                    hop = frontier_next_waypoint(robot.node_manager, robot.location, 'nearest')
+                    hop = frontier_next_waypoint(robot.node_manager, robot.location, 'nearest',
+                                                 blocked=env.active_blocked_edges())
                     if hop is not None:
                         next_location = hop
                         fallback_steps += 1
         else:
-            next_location = frontier_next_waypoint(robot.node_manager, robot.location, method, lam)
+            next_location = frontier_next_waypoint(robot.node_manager, robot.location, method, lam,
+                                                   blocked=env.active_blocked_edges())
             if next_location is None:
                 break
         env.step(next_location)
@@ -111,6 +118,8 @@ def run_episode(job):
         'dist_at_99': coverage_at(curve, 0.99),
         'max_nodes': max_nodes,
         'fallback_steps': fallback_steps,
+        'failed_calls': env.failed_calls,
+        'travel_time': round(float(env.travel_time), 1),
         'wall_s': round(time.time() - t0, 1),
     }
     return row, curve
@@ -138,6 +147,8 @@ def summarize(rows, methods):
                 'reached_99': int(np.isfinite(col('dist_at_99')).sum()),
                 'steps_mean': round(col('steps').mean(), 1),
                 'fallback_steps_mean': round(col('fallback_steps').mean(), 1),
+                'failed_calls_mean': round(col('failed_calls').mean(), 2),
+                'travel_time_mean': round(col('travel_time').mean(), 1),
             })
     return out
 
@@ -188,6 +199,8 @@ def main():
     p.add_argument('--methods', default='drl,drl_sample,drl_guard,nearest,utility')
     p.add_argument('--max-steps', type=int, default=2 * MAX_EPISODE_STEP)
     p.add_argument('--lam', type=float, default=0.5, help='utility baseline distance weight (1/m)')
+    p.add_argument('--nav-outcome', default=None,
+                   help="enable navigator outcome model: 'default' (placeholder) or path to fitted json")
     p.add_argument('--workers', type=int, default=max(1, os.cpu_count() - 1))
     p.add_argument('--out', default='../p1_results')
     p.add_argument('--name', default='explorer_baseline')
@@ -203,7 +216,7 @@ def main():
         files = list_map_files([d])
         map_files += files[:args.n_maps] if args.n_maps else files
 
-    jobs = [(mf, m, args.max_steps, args.lam) for mf in map_files for m in methods]
+    jobs = [(mf, m, args.max_steps, args.lam, args.nav_outcome) for mf in map_files for m in methods]
     print(f'{len(map_files)} maps x {len(methods)} methods = {len(jobs)} episodes, {args.workers} workers')
     os.makedirs(args.out, exist_ok=True)
 

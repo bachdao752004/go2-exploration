@@ -15,6 +15,12 @@ COGNIPLAN_MAPS = '../datasets/cogniplan_maps'
 MAP_DIRS = [('maps', 2)]
 EVAL_MAP_DIRS = [(f'{COGNIPLAN_MAPS}/maps_eval/{k}', 1) for k in ('room', 'tunnel', 'outdoor')]
 
+# navigator outcome model (step 5). False = upstream behaviour (teleport, navigation always succeeds)
+NAV_OUTCOME_MODEL = False
+NAV_OUTCOME_JSON = None  # path to fitted coefficients (step 3); None = placeholder nav_outcome.DEFAULT_COEFFS
+BLOCKED_TTL = 10         # steps a blocked edge stays masked
+FAIL_PENALTY = 0.5       # reward penalty per blocked navigation call
+
 # map and planning resolution
 CELL_SIZE = 0.4  # meter, your map resolution
 NODE_RESOLUTION = 4.0  # meter, your node resolution

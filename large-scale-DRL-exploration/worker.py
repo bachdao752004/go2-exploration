@@ -31,8 +31,9 @@ class Worker:
     def run_episode(self):
         done = False
         self.robot.update_planning_state(self.env.belief_info, self.env.robot_location)
-        observation = self.robot.get_observation()
-        ground_truth_observation = self.ground_truth_node_manager.get_ground_truth_observation(self.env.robot_location)
+        blocked = self.env.active_blocked_edges()
+        observation = self.robot.get_observation(blocked)
+        ground_truth_observation = self.ground_truth_node_manager.get_ground_truth_observation(self.env.robot_location, blocked)
 
         if self.save_image:
             self.robot.plot_env()
@@ -58,9 +59,10 @@ class Worker:
                 reward += 20
             self.save_reward_done(reward, done)
 
-            observation = self.robot.get_observation()
+            blocked = self.env.active_blocked_edges()
+            observation = self.robot.get_observation(blocked)
             ground_truth_observation = self.ground_truth_node_manager.get_ground_truth_observation(
-                self.env.robot_location)
+                self.env.robot_location, blocked)
             self.save_next_observations(observation, ground_truth_observation)
 
             if self.save_image:
@@ -75,6 +77,8 @@ class Worker:
         self.perf_metrics['travel_dist'] = self.env.travel_dist
         self.perf_metrics['explored_rate'] = self.env.explored_rate
         self.perf_metrics['success_rate'] = done
+        self.perf_metrics['failed_calls'] = self.env.failed_calls
+        self.perf_metrics['travel_time'] = self.env.travel_time
 
         # save gif
         if self.save_image:

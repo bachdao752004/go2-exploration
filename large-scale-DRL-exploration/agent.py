@@ -6,6 +6,7 @@ import matplotlib.pyplot as plt
 import copy
 
 from utils import *
+from nav_outcome import apply_blocked_mask
 from parameter import *
 from node_manager import NodeManager
 
@@ -145,7 +146,8 @@ class Agent:
         neighbor_indices = np.argwhere(adjacent_matrix[current_index] == 0).reshape(-1)
         return all_node_coords, utility, guidepost, adjacent_matrix, current_index, neighbor_indices
 
-    def get_observation(self):
+    def get_observation(self, blocked=None):
+        """blocked: set of nav_outcome.edge_key edges to mask in the pointer (step 5)."""
         node_coords = self.node_coords
         node_utility = self.utility.reshape(-1, 1)
         node_guidepost = self.guidepost.reshape(-1, 1)
@@ -188,6 +190,8 @@ class Agent:
 
         edge_padding_mask = torch.zeros((1, 1, k_size), dtype=torch.int16).to(self.device)
         edge_padding_mask[0, 0, current_in_edge] = 1
+        edge_padding_mask = apply_blocked_mask(edge_padding_mask, self.neighbor_indices, self.node_coords,
+                                               self.current_index, blocked)
         padding = torch.nn.ConstantPad1d((0, K_SIZE - k_size), 1)
         edge_padding_mask = padding(edge_padding_mask)
 

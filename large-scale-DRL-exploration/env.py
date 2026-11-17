@@ -6,6 +6,7 @@ from copy import deepcopy
 
 from sensor import sensor_work
 from utils import *
+from nav_outcome import NavOutcomeModel, clearance_map, segment_features, edge_key
 
 
 def list_map_files(map_dirs):
@@ -23,9 +24,11 @@ def list_map_files(map_dirs):
 
 
 class Env:
-    def __init__(self, episode_index, plot=False, map_dirs=None, map_file=None):
+    def __init__(self, episode_index, plot=False, map_dirs=None, map_file=None, nav_model=None, seed=None):
         """map_file: (path, downsample) to load one specific map; otherwise the map is chosen as
-        episode_index % len(maps) over map_dirs (default parameter.MAP_DIRS)."""
+        episode_index % len(maps) over map_dirs (default parameter.MAP_DIRS).
+        nav_model: None -> follow parameter.NAV_OUTCOME_MODEL; False -> off (teleport);
+        a NavOutcomeModel -> use it. seed: RNG seed for navigation outcomes (default episode_index)."""
         self.episode_index = episode_index
         self.plot = plot
         if map_file is None:
@@ -55,6 +58,20 @@ class Env:
         self.belief_info = MapInfo(self.robot_belief, self.belief_origin_x, self.belief_origin_y, self.cell_size)
 
         self.ground_truth_info = MapInfo(self.ground_truth, self.belief_origin_x, self.belief_origin_y, self.cell_size)
+
+        # navigator outcome model (step 5)
+        if nav_model is None and NAV_OUTCOME_MODEL:
+            nav_model = NavOutcomeModel.from_json(NAV_OUTCOME_JSON) if NAV_OUTCOME_JSON else NavOutcomeModel()
+        self.nav_model = nav_model or None
+        self.rng = np.random.default_rng(episode_index if seed is None else seed)
+        self.step_count = 0
+        self.travel_time = 0.0  # s, only meaningful with the outcome model
+        self.failed_calls = 0
+        self.prev_heading = None
+        self.blocked_until = {}  # edge_key -> step index until which the edge stays masked
+        self.last_outcome = None  # 'reached' / 'blocked' / None (teleport)
+        if self.nav_model is not None:
+            self.clearance = clearance_map(self.ground_truth, FREE, self.cell_size)
 
         if self.plot:
             self.frame_files = []
@@ -116,16 +133,62 @@ class Env:
         self.explored_rate = np.sum(self.robot_belief == 255) / np.sum(self.ground_truth == 255)
 
     def step(self, next_waypoint):
-        dist = np.linalg.norm(self.robot_location - next_waypoint)
-        self.update_robot_location(next_waypoint)
-        self.update_robot_belief()
+        if self.nav_model is None:  # upstream: teleport, navigation always succeeds
+            dist = np.linalg.norm(self.robot_location - next_waypoint)
+            self.update_robot_location(next_waypoint)
+            self.update_robot_belief()
 
-        self.travel_dist += dist
+            self.travel_dist += dist
+            self.evaluate_exploration_rate()
+
+            reward = self.calculate_reward(dist)
+            self.step_count += 1
+            return reward
+        return self.step_with_navigator(next_waypoint)
+
+    def step_with_navigator(self, next_waypoint):
+        """Execute one hop with the navigator outcome model.
+
+        reached: move to next_waypoint, cost = predicted travel time.
+        blocked: the robot drives part of the way (fraction f ~ U(0.2, 0.8)) and returns, so it
+          STAYS at the current node (worker/node_manager assume the robot is always on a node);
+          cost = 2*f*time; the edge is masked for BLOCKED_TTL steps; FAIL_PENALTY is applied.
+        Reward keeps the upstream scale by converting time to distance with v_nom.
+        """
+        start = self.robot_location.copy()
+        d, clearance, turn, heading = segment_features(
+            start, next_waypoint, self.prev_heading, self.clearance,
+            self.belief_origin_x, self.belief_origin_y, self.cell_size)
+        p = self.nav_model.p_reached(d, clearance, turn)
+        t = self.nav_model.travel_time(d, turn)
+
+        if self.rng.uniform() < p:
+            self.last_outcome = 'reached'
+            self.update_robot_location(next_waypoint)
+            self.update_robot_belief()
+            self.travel_dist += d
+            cost_time = t
+            self.prev_heading = heading
+        else:
+            self.last_outcome = 'blocked'
+            f = self.rng.uniform(0.2, 0.8)
+            self.travel_dist += 2 * f * d
+            cost_time = 2 * f * t
+            self.prev_heading = heading + np.pi  # drove back
+            self.failed_calls += 1
+            self.blocked_until[edge_key(start, next_waypoint)] = self.step_count + BLOCKED_TTL
+
+        self.travel_time += cost_time
         self.evaluate_exploration_rate()
-
-        reward = self.calculate_reward(dist)
-
+        reward = self.calculate_reward(cost_time * self.nav_model.v_nom)
+        if self.last_outcome == 'blocked':
+            reward -= FAIL_PENALTY
+        self.step_count += 1
         return reward
+
+    def active_blocked_edges(self):
+        """Edges that are currently masked (blocked within the last BLOCKED_TTL steps)."""
+        return {e for e, until in self.blocked_until.items() if until >= self.step_count}
 
     def plot_env(self, step):
 

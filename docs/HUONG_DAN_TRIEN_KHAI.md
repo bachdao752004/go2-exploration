@@ -362,6 +362,20 @@ hơn ở tỉ lệ hoàn thành. Nếu không đạt:
 
 ## Bước 7: Đưa Go2 vào vm_isaac (locomotion)
 
+> **Trạng thái 2026-11-17:** code xong, test bằng stub (chưa chạy trong Isaac Sim).
+> - `vm_isaac/policies/platforms/go2/reasan/controllers/loco.py` → `Go2REASANLocoPolicy` (đã đăng ký
+>   trong `policies/__init__.py`, profile `("go2", "reasan")`), config `configs/go2/reasan.yaml`,
+>   ONNX `policies/assets/go2/reasan/checkpoints/loco_1.onnx` (= `logs/.../loco_1/exported`).
+> - Không dùng env.yaml của Isaac Lab: tự map khớp theo tên, PD **35 / 0.5**, effort 23.5, tư thế mặc
+>   định từ `UNITREE_GO2_CFG`; lệnh kẹp ±[2.5, 1.5, 3.0] như go2_nav_env; giữ tư thế 100 bước đầu.
+> - USD: `GO2_USD_PATH` > `vm_isaac/robots_usd/go2/go2.usd` > assets server
+>   (`.../Isaac/IsaacLab/Robots/Unitree/Go2/go2.usd`). Tìm articulation root tự động.
+> - Test `vm_isaac/tests/test_go2_loco.py`: map khớp, obs 45, làm mượt + hip×0.5, **ONNX qua controller
+>   = TorchScript `policy.pt` 20 bước liên tiếp (LSTM)**.
+> - Chạy: `python main.py --set active.family=go2 --set active.version=reasan --set scene.usd_path=...`
+>   rồi `ros2 topic pub -r 20 /cmd_vel ...` để thử.
+> - Lưu ý: loco_1 chỉ được train với vx ≥ 0 (lấy trị tuyệt đối) → lệnh lùi nằm ngoài phân phối.
+
 **Mục tiêu:** Go2 đi đúng lệnh `/cmd_vel` trong Isaac Sim, giống trong Isaac Lab.
 
 **Làm gì** trong `deployment/isaacsim/vm_isaac/`:
@@ -404,6 +418,15 @@ không quá khoảng 10%, và không ngã. Nếu lệch nhiều, kiểm tra theo
 ---
 
 ## Bước 8: sim_reasan cho Go2 (rays, nav, filter)
+
+> **Trạng thái 2026-11-17:** code xong, test phần thuần Python.
+> - `sim_reasan/profiles.py` + cờ `--robot g1|go2` cho `ray_estimation_node`, `navigation_node`,
+>   `filter_node`, `run_nodes.sh --robot=go2`. G1 giữ nguyên hành vi cũ.
+> - Go2: frame `base`; vòng tia 0.0/0.1/0.2 m (dải −0.05..0.25 m); tia i hướng −180 + 2i° (bin căn
+>   giữa tia); **khung yaw-only** (bỏ roll/pitch qua TF odom←base) như `attach_yaw_only` lúc train.
+> - ONNX: `sim_reasan/checkpoints/go2/{nav_1,filter_1}.onnx` (bản export trong `logs/`; `filter_1.onnx`
+>   của bản phần cứng khác md5 — không dùng).
+> - Test `vm_isaac/tests/test_sim_reasan_go2.py`.
 
 **Mục tiêu:** chuỗi nav → filter chạy dưới dạng node ROS2, giống trên phần cứng.
 

@@ -52,8 +52,9 @@ Bước 2–3 (GPU) và bước 4–5 (CPU) chạy song song được.
   2. `a' × 0.25`
   3. **khớp hip × 0.5**
   4. `target = default + a'`
-- PD lúc train (Isaac Lab): **stiffness 25, damping 0.5**. Node phần cứng dùng kp 32 / kd 1;
-  **trong sim dùng giá trị lúc train**.
+- PD lúc train (Isaac Lab): cfg ghi stiffness 25, nhưng `__init__` của cả 3 env (loco/filter/nav)
+  **ghi đè thành stiffness = 35 × U(0.9, 1.1), damping = 0.5 × U(0.9, 1.1)**; motor là `RandomDCMotor`
+  (effort 23.5, strength ×U(0.9, 1.1)). Node phần cứng dùng kp 32 / kd 1. **Trong sim dùng kp 35, kd 0.5.**
 - **Thứ tự khớp:** policy dùng thứ tự của Isaac Lab (`FL_hip, FR_hip, RL_hip, RR_hip, …thigh…, …calf…`;
   xem `sim_joint_names` trong `deployment/reference/reasan_go2_hardware/deployment/reasan/locomotion_node.cpp`).
   Isaac Sim có thể xếp DOF khác, nên **luôn map theo tên khớp**.
@@ -72,8 +73,9 @@ Bước 2–3 (GPU) và bước 4–5 (CPU) chạy song song được.
 
 - `ray_obs`: 180 tia (360°), khoảng cách clip ở **3 m**.
 - Output: (vx, vy, wz), kẹp trong ±[2.5, 1.5, 3.0].
-- Lúc train: episode **10 s**. Goal theo curriculum từ **1–3 m** (level 0) tới **2.8–7.5 m**
-  (level 9). Reached khi d < 0.5 m.
+- Lúc train: cfg ghi `episode_length_s = 10`, nhưng env dùng `_episode_length_sec = 15.0` cho
+  time-out, nên **thực tế 15 s**. Goal theo curriculum từ **1–3 m** (level 0) tới **2.8–7.5 m**
+  (level 9). Va chạm thân/đùi/cẳng chân → kết thúc episode.
 
 **Filter `filter_1`** (`go2_filter_env.py`)
 - ONNX giống nav.
@@ -151,6 +153,11 @@ nằm trong `scripts/` và `rsl_rl/runners/`; xem `1_project/README.md` mục "P
 
 **Mục tiêu:** biết loco *thực sự* bám lệnh tới đâu, để đặt giới hạn cho nav và splitter.
 
+> **Trạng thái 2026-11-17:** script đã viết, **chưa chạy** (cần 5090):
+> `cd isaaclab_training && python scripts/p1_loco_check.py --load_run loco_1 --num_envs 64 --headless`
+> → `p1_results/loco_check.csv`, `p1_results/loco_limits.yaml`. Giữa các lệnh có 2 s lệnh 0 để ổn định;
+> tắt push và lực ngoài.
+
 **Làm gì:** viết `isaaclab_training/scripts/p1_loco_check.py` (dựa trên `play_loco.py`).
 - Tắt việc lấy mẫu lệnh ngẫu nhiên: ghi đè `_reset_commands`, hoặc đặt khoảng resample rất lớn rồi
   gán `_cmd_lin_vel` / `_cmd_ang_vel` trực tiếp.
@@ -181,6 +188,19 @@ stop_distance_from_1.5: 0.4
 ## Bước 3: Đo navigator và fit outcome model
 
 **Mục tiêu:** có **`reliable_range`** và **mô hình kết quả** cho explorer.
+
+> **Trạng thái 2026-11-17:** code đã viết, **chưa chạy trong Isaac** (cần 5090):
+> - 3a: `go2_lidar/terrain/occupancy_terrain.py` (numpy, có test `tests/test_occupancy_terrain.py`) +
+>   `occupancy_nav_generator.py` (lớp con `NavTerrainGenerator`: 33 crop 24.8 m, tường 1 m).
+> - 3b: `python scripts/p1_nav_eval.py --load_run nav_1 --num_envs 256 --n_runs 6000 --headless`
+>   → `nav_runs.csv`, `nav_pairs.csv`, `nav_layout.npz`.
+> - 3c: `python scripts/fit_outcome_model.py ../p1_results/nav_runs.csv` → `outcome_model.json`
+>   (định dạng của `nav_outcome.py`, dùng thẳng cho `NAV_OUTCOME_JSON`), `outcome_fit.png`,
+>   `outcome_bins.csv`. Đã kiểm chứng trên dữ liệu giả: khôi phục đúng hệ số.
+> - Đặc trưng khớp môi trường 2D: `d_path`, `min_clearance` (chặn trên 1.5 m), `|init_turn|`
+>   (hướng goal so với thân lúc bắt đầu). Mặc định chỉ fit trên cặp nhìn thẳng (`los`), vì mỗi bước
+>   của explorer là một cạnh thẳng không va chạm.
+> - Chạy lần đầu nên thử `--num_envs 16 --n_runs 50` (không `--headless`) để xem tường và robot.
 
 ### 3a. Bản đồ trong nhà cho Isaac Lab
 Viết `isaaclab_training/go2_lidar/go2_lidar/terrain/occupancy_terrain.py`:

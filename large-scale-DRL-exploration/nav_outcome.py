@@ -38,6 +38,7 @@ class NavOutcomeModel:
     def __init__(self, coeffs=None):
         self.c = dict(DEFAULT_COEFFS)
         if coeffs:
+            coeffs = {k: v for k, v in coeffs.items() if not k.startswith('_')}  # '_meta' etc. = info only
             unknown = set(coeffs) - set(self.c)
             assert not unknown, f'unknown outcome-model keys: {unknown}'
             self.c.update(coeffs)

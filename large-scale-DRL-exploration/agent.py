@@ -193,12 +193,15 @@ class Agent:
 
         return [node_inputs, node_padding_mask, edge_mask, current_index, current_edge, edge_padding_mask]
 
-    def select_next_waypoint(self, observation):
+    def select_next_waypoint(self, observation, greedy=False):
         _, _, _, _, current_edge, _ = observation
         with torch.no_grad():
             logp = self.policy_net(*observation)
 
-        action_index = torch.multinomial(logp.exp(), 1).long().squeeze(1)
+        if greedy:  # evaluation: deterministic argmax
+            action_index = torch.argmax(logp, dim=1).long()
+        else:
+            action_index = torch.multinomial(logp.exp(), 1).long().squeeze(1)
         next_node_index = current_edge[0, action_index.item(), 0].item()
         next_position = self.node_coords[next_node_index]
 

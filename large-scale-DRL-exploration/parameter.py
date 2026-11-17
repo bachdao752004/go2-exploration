@@ -9,6 +9,12 @@ SUMMARY_WINDOW = 32  # how many training steps before writing data to tensorboar
 LOAD_MODEL = False  # do you want to load the model trained before
 SAVE_IMG_GAP = 100  # how many episodes before saving a gif
 
+# maps: list of (directory, downsample). Upstream dungeon maps need downsample 2 (0.2 -> 0.4 m);
+# CogniPlan maps are 250x250 at 0.4 m -> downsample 1. Never put maps_eval here (eval only).
+COGNIPLAN_MAPS = '../datasets/cogniplan_maps'
+MAP_DIRS = [('maps', 2)]
+EVAL_MAP_DIRS = [(f'{COGNIPLAN_MAPS}/maps_eval/{k}', 1) for k in ('room', 'tunnel', 'outdoor')]
+
 # map and planning resolution
 CELL_SIZE = 0.4  # meter, your map resolution
 NODE_RESOLUTION = 4.0  # meter, your node resolution

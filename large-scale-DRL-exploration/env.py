@@ -8,11 +8,31 @@ from sensor import sensor_work
 from utils import *
 
 
+def list_map_files(map_dirs):
+    """[(path, downsample), ...] sorted per dir, dirs concatenated in the given order.
+
+    map_dirs: list of (directory, downsample). Upstream dungeon maps ('maps') are 0.2 m/cell and
+    need downsample 2; CogniPlan maps (250x250) are already 0.4 m/cell -> downsample 1.
+    """
+    files = []
+    for map_dir, downsample in map_dirs:
+        names = sorted(n for n in os.listdir(map_dir) if n.endswith('.png'))
+        files += [(os.path.join(map_dir, n), downsample) for n in names]
+    assert len(files) > 0, f'no maps found in {map_dirs}'
+    return files
+
+
 class Env:
-    def __init__(self, episode_index, plot=False):
+    def __init__(self, episode_index, plot=False, map_dirs=None, map_file=None):
+        """map_file: (path, downsample) to load one specific map; otherwise the map is chosen as
+        episode_index % len(maps) over map_dirs (default parameter.MAP_DIRS)."""
         self.episode_index = episode_index
         self.plot = plot
-        self.ground_truth, self.robot_cell = self.import_ground_truth(episode_index)
+        if map_file is None:
+            map_files = list_map_files(map_dirs if map_dirs is not None else MAP_DIRS)
+            map_file = map_files[episode_index % len(map_files)]
+        self.map_path = map_file[0]
+        self.ground_truth, self.robot_cell = self.import_ground_truth(*map_file)
         self.ground_truth_size = np.shape(self.ground_truth)  # cell
         self.cell_size = CELL_SIZE  # meter
 
@@ -41,13 +61,18 @@ class Env:
             self.trajectory_x = [self.robot_location[0]]
             self.trajectory_y = [self.robot_location[1]]
 
-    def import_ground_truth(self, episode_index):
-        map_dir = f'maps'
-        map_list = os.listdir(map_dir)
-        map_index = episode_index % np.size(map_list)
-        ground_truth = (io.imread(map_dir + '/' + map_list[map_index], 1) * 255).astype(int)
+    @staticmethod
+    def import_ground_truth(map_path, downsample=2):
+        # Map convention (both datasets): 208 = start, >150 free, 50..80 free, rest obstacle.
+        # Dungeon PNGs are RGBA -> as_gray gives floats in [0,1]; CogniPlan PNGs are 8-bit gray ->
+        # uint8 already in [0,255] (multiplying those by 255 would overflow and scramble values).
+        image = io.imread(map_path, as_gray=True)
+        if np.issubdtype(image.dtype, np.floating):
+            image = image * 255
+        ground_truth = np.round(image).astype(int)
 
-        ground_truth = block_reduce(ground_truth, 2, np.min)
+        if downsample > 1:
+            ground_truth = block_reduce(ground_truth, downsample, np.min)
 
         robot_cell = np.nonzero(ground_truth == 208)
         robot_cell = np.array([np.array(robot_cell)[1, 10], np.array(robot_cell)[0, 10]])

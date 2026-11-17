@@ -37,11 +37,12 @@ class Grid:
 
 def passable_mask(grid: Grid, robot_radius: float, occupied_threshold: int = 50,
                   allow_unknown: bool = False) -> np.ndarray:
-    """Cells whose distance to the nearest obstacle (and unknown, unless allowed) is >= robot_radius."""
+    """Cells whose centre is >= robot_radius from the nearest obstacle cell's EDGE (and unknown, unless
+    allowed). The EDT gives centre-to-centre distance; an obstacle cell extends half a cell towards us."""
     blocked = grid.occ >= occupied_threshold
     if not allow_unknown:
         blocked |= grid.occ < 0
-    clearance = distance_transform_edt(~blocked) * grid.resolution
+    clearance = distance_transform_edt(~blocked) * grid.resolution - 0.5 * grid.resolution
     return clearance >= robot_radius
 
 
@@ -170,8 +171,8 @@ def plan_subgoals(grid: Grid, start_xy, goal_xy, robot_radius: float, max_spacin
             continue
         corners = np.array([grid.to_world(rc) for rc in simplify(passable, path)])
         corners[0] = start_xy
-        if np.hypot(*(corners[-1] - goal_xy)) <= snap_m:
-            corners[-1] = goal_xy  # keep the planner's waypoint exactly when it is reachable
+        if passable[grid.to_cell(goal_xy)]:
+            corners[-1] = goal_xy  # keep the planner's waypoint exactly when it is itself passable
         return cut_subgoals(corners, max_spacing, turn_split_deg), corners, mode
     corners = np.stack([start_xy, goal_xy])
     return cut_subgoals(corners, max_spacing, turn_split_deg), corners, "straight"

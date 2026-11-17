@@ -36,9 +36,9 @@ def load_cogniplan_map(path: str) -> np.ndarray:
 
 
 def clearance_grid(free: np.ndarray, cell: float = CELL) -> np.ndarray:
-    """Distance (m) from each cell centre to the nearest non-free cell (crop border counts as wall)."""
+    """Distance (m) from each cell centre to the nearest non-free cell's edge (crop border = wall)."""
     padded = np.pad(free, 1, constant_values=False)
-    return distance_transform_edt(padded)[1:-1, 1:-1] * cell
+    return np.maximum(distance_transform_edt(padded)[1:-1, 1:-1] * cell - 0.5 * cell, 0.0)
 
 
 def select_crops(free: np.ndarray, crop_cells: int = 62, stride: int = 31, min_free: float = 0.35,

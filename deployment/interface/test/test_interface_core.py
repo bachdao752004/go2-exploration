@@ -143,3 +143,12 @@ def test_splitter_follows_route_changes_without_jitter():
     assert np.allclose(sp.current_goal(), active) and np.allclose(sp.plan.subgoals[-1], [14, 2])
     assert spacing_ok([2, 2], sp.plan.subgoals, 3.2)
     assert sp.on_waypoint((2, 14), (2.7, 2), g)  # a genuinely different direction: replan
+
+
+def test_clearance_measured_to_obstacle_edge():
+    from interface.grid_path import passable_mask
+    g = Grid(np.zeros((20, 20), np.int16), 0.0, 0.0, 0.4)
+    g.occ[:, 10] = 100  # wall cells x in [4.0, 4.4)
+    pm = passable_mask(g, robot_radius=0.35)
+    # cell 9 centre x=3.8 is 0.2 m from the wall edge -> not passable; cell 8 (x=3.4) is 0.6 m -> ok
+    assert not pm[5, 9] and pm[5, 8]

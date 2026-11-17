@@ -65,8 +65,8 @@ class NavOutcomeModel:
 
 
 def clearance_map(ground_truth, free_value, cell_size):
-    """Distance (m) from every cell to the nearest non-free cell of the ground truth."""
-    return distance_transform_edt(ground_truth == free_value) * cell_size
+    """Distance (m) from every cell centre to the nearest non-free cell's edge (same as occupancy_terrain)."""
+    return np.maximum(distance_transform_edt(ground_truth == free_value) * cell_size - 0.5 * cell_size, 0.0)
 
 
 def segment_features(start, end, prev_heading, clearance, origin_x, origin_y, cell_size):

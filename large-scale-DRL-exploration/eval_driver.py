@@ -165,7 +165,8 @@ def plot_coverage(path, rows, curves, methods):
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     map_types = sorted({r['map_type'] for r in rows})
-    max_d = max(c[-1, 0] for c in curves)
+    # x range: 95th percentile of the distance at which episodes finish (stuck runs would stretch it)
+    max_d = float(np.percentile([c[-1, 0] for c in curves], 95)) * 1.1
     grid = np.linspace(0, max_d, 400)
     fig, axes = plt.subplots(1, len(map_types), figsize=(5 * len(map_types), 4), squeeze=False)
     for ax, mt in zip(axes[0], map_types):

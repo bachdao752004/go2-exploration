@@ -26,3 +26,4 @@ large-scale-DRL-exploration/gifs/
 /results/
 runs/
 wandb/
+/run.env

@@ -74,6 +74,8 @@ def main():
     global_target_q_net1.eval()
     global_target_q_net2.eval()
 
+    start_episode = curr_episode
+
     # launch meta agents
     meta_agents = [RLRunner.remote(i) for i in range(NUM_META_AGENT)]
 
@@ -291,7 +293,8 @@ def main():
                 global_target_q_net2.eval()
 
             # save the model
-            if curr_episode % 32 == 0:
+            finished = MAX_TRAIN_EPISODES > 0 and curr_episode - start_episode >= MAX_TRAIN_EPISODES
+            if curr_episode % 32 == 0 or finished:
                 print('Saving model', end='\n')
                 checkpoint = {"policy_model": global_policy_net.state_dict(),
                               "q_net1_model": global_q_net1.state_dict(),
@@ -306,6 +309,11 @@ def main():
                 path_checkpoint = "./" + model_path + "/checkpoint.pth"
                 torch.save(checkpoint, path_checkpoint)
                 print('Saved model', end='\n')
+            if finished:
+                print(f"MAX_TRAIN_EPISODES={MAX_TRAIN_EPISODES} reached at episode {curr_episode}; stopping")
+                for a in meta_agents:
+                    ray.kill(a)
+                break
 
     except KeyboardInterrupt:
         print("CTRL_C pressed. Killing remote workers")

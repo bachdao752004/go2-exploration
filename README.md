@@ -7,8 +7,8 @@ not used):
 ARiADNE+ explorer (graph attention + SAC, large-scale)      large-scale-DRL-exploration/
    │  waypoint (sparse graph, up to ~12 m)
    ▼
-sub-goal splitter (A* on dense 2 m graph, spacing ≤ navigator reliable range)   [to build]
-   │  body-frame goal                ▲ reached / blocked / timeout
+sub-goal splitter (A* on the inflated occupancy grid, spacing ≤ 0.8·reliable range)   deployment/interface/
+   │  /navigation_goal               ▲ /nav_outcome → /waypoint_outcome (reached/blocked/timeout/fell)
    ▼                                 │
 REASAN nav → REASAN safety filter → REASAN loco (Go2)      isaaclab_training/
 ```
@@ -39,41 +39,64 @@ Taken from `REASAN_humanoid` branch `g1-reasan-only` (`510353c`), Go2-relevant f
 - **Not** applied: `rsl_rl/modules/__init__.py`. In REASAN_humanoid it aliases
   `ActorCriticRecurrentRay` to the G1 network, which would break Go2.
 
-## Environment
+## Run on the GPU machine (one command)
+
+```bash
+# on this machine: pack what git does not carry (checkpoints, scenes, step-4 results)
+./run.sh pack                          # -> ../1_project_untracked.tar
+# copy: either scp the whole 1_project folder, or git clone + the tar
+scp -r 1_project  user@gpu:~/          #  or: git clone ... && scp ../1_project_untracked.tar ...
+
+# on the GPU machine
+cd 1_project
+tar -xf ../1_project_untracked.tar     # only if you cloned with git
+cp run.env.example run.env             # adjust env names / paths if they differ
+./run.sh                               # setup → loco → nav → fit → finetune → eval2d → deploy
+./run.sh status                        # what is done
+```
+
+`./run.sh` skips stages whose outputs already exist (re-run one with `FORCE=1 ./run.sh <stage>`),
+so it can be restarted after an interruption. It stops on purpose when the navigator gate fails
+(P(reached) < 0.9 at 3–5 m → nav_1 needs indoor fine-tuning first; override with
+`IGNORE_NAV_GATE=1`). Logs: `results/logs/`. Outputs:
+
+| Stage | Output |
+|---|---|
+| `setup` | conda env `env_p1`, ROS deps, `deployment/ros_ws` (colcon) |
+| `loco` (step 2) | `results/loco_limits.yaml`, `loco_check.csv` |
+| `nav` / `fit` (step 3) | `results/nav_runs.csv`, `outcome_model.json` (+ `reliable_range`), `outcome_fit.png` |
+| `finetune` (step 6) | `large-scale-DRL-exploration/model/finetune_navaware/checkpoint.pth`, tensorboard in `train/` |
+| `eval2d` (step 6) | `results/navaware_{original,finetuned}*.csv` + printed comparison |
+| `deploy` (steps 10–11) | `results/deploy/{original,finetuned}_{timeline.csv,summary.json}` |
+
+Requirements on the GPU machine: Isaac Lab 2.3.2 conda env (cloned into `env_p1`), Isaac Sim 5.1
+env for `vm_isaac` (default name `env_reasan`), ROS 2 Humble + `ros-humble-octomap-server`, and a
+Go2 USD (Isaac assets server, or `GO2_USD_PATH`). See `run.env.example`.
+
+CPU-only checks (no Isaac): `./run.sh test` (29 unit tests).
+
+## Environment (manual)
 
 Use a **separate conda env** (e.g. `env_p1`, cloned from `isaac_lab`), because this `rsl_rl`
-fork and Project 2's G1 fork share a package name:
+fork and Project 2's G1 fork share a package name. `./run.sh setup` does this:
 
 ```bash
 conda create -n env_p1 --clone isaac_lab
 conda activate env_p1
 cd isaaclab_training
 pip install -e rsl_rl -e go2_lidar -e ray_predictor
-python scripts/play_loco.py --load_run loco_1   # smoke test (Go2, Isaac Lab)
+pip install tensorboard "ray[default]" scikit-image matplotlib imageio scipy onnx onnxruntime
 ```
 
-Explorer training (`large-scale-DRL-exploration`): any Python with torch, plus
-`pip install scikit-image matplotlib ray tensorboard`, then `python driver.py`. About 8 GB VRAM
-and 20 GB RAM by default.
+Explorer fine-tuning: `cd large-scale-DRL-exploration && EXPL_PARAMS=configs/finetune_navaware.json
+python driver.py` (parameters are overridden through `EXPL_PARAMS`, which also reaches Ray workers).
 
-## Known gaps (next work)
+## Status (2026-11-18)
 
-1. **Map format.** `large-scale-DRL-exploration/env.py` reads 640×480 dungeon maps and applies
-   `block_reduce(..., 2)`. The CogniPlan maps are already 250×250 at 0.4 m with the same values
-   (free 255, unknown 127, start marker 208), so skip the downsampling when loading them.
-2. **No Go2 in vm_isaac yet.**
-   - Add `configs/go2/...` and a `Go2REASANLocoPolicy` controller.
-   - Use **Isaac Lab's `UNITREE_GO2_CFG` USD** (the asset REASAN trained on), not the unitree_ros
-     URDF.
-   - Adapt `sim_reasan` from G1 to Go2:
-     - base frame
-     - Go2 measure-ray pattern (3 layers)
-     - filter and nav observation layouts from `go2_filter_env.py` / `go2_nav_env.py`
-3. **Sub-goal splitter and outcome feedback** between the explorer and the REASAN navigator.
-   `reference/cogniplan_go2_ros/rl_planner/path_interpolator.py` is a starting point.
-4. **Ported frontier baselines** (`tools/thesis_eval`) on the large-scale code.
-5. Measurements before any training: Go2 loco limits (fixed commands), then the navigator's
-   reliable-range curve.
+Done and tested on CPU: steps 4, 5, 9 (closed loop with `deployment/interface/test/fake_world.py`),
+code for steps 2, 3, 6, 7, 8, 10, 11. Written but **not yet run in Isaac**: `loco_check.py`,
+`nav_eval.py`, Go2 controller in vm_isaac, `sim_reasan --robot=go2`, the deploy stage.
+Step-by-step guide with results so far: `docs/HUONG_DAN_TRIEN_KHAI.md`.
 
 ## Git
 Own local repo (branch `main`). `large-scale-DRL-exploration/` was imported at upstream commit

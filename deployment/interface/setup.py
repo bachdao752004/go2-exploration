@@ -24,6 +24,7 @@ setup(
         "console_scripts": [
             "subgoal_splitter = interface.subgoal_splitter_node:main",
             "outcome_monitor = interface.outcome_monitor_node:main",
+            "run_logger = interface.run_logger_node:main",
         ],
     },
 )

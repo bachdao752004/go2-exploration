@@ -34,18 +34,28 @@ def generate_launch_description():
         DeclareLaunchArgument("robot_radius", default_value="0.35"),
         DeclareLaunchArgument("blocked_ttl_replans", default_value="10"),
         DeclareLaunchArgument("rviz", default_value="true"),
+        DeclareLaunchArgument("use_sim_time", default_value="true", description="vm_isaac publishes /clock"),
+        DeclareLaunchArgument("occupancy_min_z", default_value="0.3",
+                              description="map-frame z below which points are ignored (ground bleed)"),
+        DeclareLaunchArgument("run_logger", default_value="true"),
+        DeclareLaunchArgument("octomap", default_value="true", description="false when /projected_map comes from elsewhere"),
+        DeclareLaunchArgument("run_name", default_value="run"),
+        DeclareLaunchArgument("out_dir", default_value="results/deploy"),
     ]
     odom = LaunchConfiguration("odom_topic")
+    sim_time = LaunchConfiguration("use_sim_time")
 
     octomap = Node(
         package="octomap_server", executable="octomap_server_node", name="octomap", output="screen",
         remappings=[("cloud_in", LaunchConfiguration("cloud_topic"))],
         parameters=[{
             "frame_id": "map", "base_frame_id": LaunchConfiguration("base_frame"),
-            "resolution": MAP_RESOLUTION, "occupancy_min_z": 0.0, "occupancy_max_z": 1.2,
+            "resolution": MAP_RESOLUTION, "occupancy_min_z": LaunchConfiguration("occupancy_min_z"),
+            "occupancy_max_z": 1.2, "use_sim_time": sim_time,
             "sensor_model.max_range": SENSOR_RANGE, "sensor_model.hit": 1.0, "sensor_model.miss": 0.45,
             "sensor_model.max": 1.0, "sensor_model.min": 0.2,
         }],
+        condition=IfCondition(LaunchConfiguration("octomap")),
     )
 
     planner = Node(
@@ -53,6 +63,7 @@ def generate_launch_description():
         remappings=[("/state_estimation", odom)],
         parameters=[{
             "publish_graph": True,
+            "use_sim_time": sim_time,
             "model_file": LaunchConfiguration("model_file"),
             "map_resolution": MAP_RESOLUTION,
             "node_resolution": NODE_RESOLUTION,
@@ -81,7 +92,15 @@ def generate_launch_description():
             "robot_radius": LaunchConfiguration("robot_radius"),
             "splitter_odom_topic": odom,
             "monitor_odom_topic": odom,
+            "use_sim_time": sim_time,
         }.items(),
+    )
+
+    logger = Node(
+        package="interface", executable="run_logger", name="run_logger", output="screen",
+        parameters=[{"use_sim_time": sim_time, "odom_topic": odom, "run_name": LaunchConfiguration("run_name"),
+                     "out_dir": LaunchConfiguration("out_dir")}],
+        condition=IfCondition(LaunchConfiguration("run_logger")),
     )
 
     rviz = Node(
@@ -92,4 +111,4 @@ def generate_launch_description():
     )
 
     ld_preload = SetEnvironmentVariable("LD_PRELOAD", "/usr/lib/x86_64-linux-gnu/libstdc++.so.6")
-    return LaunchDescription([ld_preload, *args, octomap, planner, interface, rviz])
+    return LaunchDescription([ld_preload, *args, octomap, planner, interface, logger, rviz])

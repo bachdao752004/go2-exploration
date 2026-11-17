@@ -4,6 +4,11 @@ Hệ thống: **ARiADNE+ (global) → Sub-goal Splitter → REASAN nav (local) �
 REASAN loco → Go2**, chạy trong Isaac Sim. Sơ đồ: `docs/diagrams.drawio` (trang 1: block diagram,
 trang 2: workflow).
 
+> **Chạy trên máy 5090: một lệnh `./run.sh`** (ở gốc `1_project/`). Script làm lần lượt
+> setup → bước 2 → bước 3 → fine-tune (bước 6) → eval 2D → deploy (bước 10–11), bỏ qua bước đã có
+> kết quả, dừng lại nếu gate của navigator (bước 3) trượt. Xem `README.md` mục "Run on the GPU
+> machine" và `run.env.example`. Các mục dưới đây giải thích từng bước làm gì.
+
 Mỗi bước có 4 phần: **Mục tiêu · Làm gì · Kiểm tra (gate) · Đầu ra**. Chỉ sang bước sau khi gate
 của bước trước đã đạt. Các con số lấy từ code trong `1_project/`; chỗ nào cần xác nhận lại được
 ghi rõ là **[cần kiểm tra]**.

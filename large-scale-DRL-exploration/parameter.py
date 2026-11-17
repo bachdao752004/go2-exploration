@@ -40,6 +40,7 @@ MIN_UTILITY = 2  # ignore the utility if observable frontiers are less than this
 UPDATING_MAP_SIZE = 4 * SENSOR_RANGE + 4 * NODE_RESOLUTION  # nodes outside this range will not be affected by current measurements
 
 # training parameters
+MAX_TRAIN_EPISODES = 0  # >0: stop (and save) after this many new episodes in this run; 0 = run forever
 MAX_EPISODE_STEP = 128
 REPLAY_SIZE = 10000
 MINIMUM_BUFFER_SIZE = 2000

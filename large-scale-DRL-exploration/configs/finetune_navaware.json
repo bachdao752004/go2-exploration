@@ -3,10 +3,25 @@
   "LOAD_MODEL": true,
   "NAV_OUTCOME_MODEL": true,
   "NAV_OUTCOME_JSON": "../results/outcome_model.json",
-  "MAP_DIRS": [["maps", 2],
-               ["../datasets/cogniplan_maps/maps_train/room", 1],
-               ["../datasets/cogniplan_maps/maps_train/tunnel", 1],
-               ["../datasets/cogniplan_maps/maps_train/outdoor", 1]],
+  "MAP_DIRS": [
+    [
+      "maps",
+      2
+    ],
+    [
+      "../datasets/cogniplan_maps/maps_train/room",
+      1
+    ],
+    [
+      "../datasets/cogniplan_maps/maps_train/tunnel",
+      1
+    ],
+    [
+      "../datasets/cogniplan_maps/maps_train/outdoor",
+      1
+    ]
+  ],
   "NODE_PADDING_SIZE": 400,
-  "NUM_META_AGENT": 16
+  "NUM_META_AGENT": 16,
+  "MAX_TRAIN_EPISODES": 8000
 }

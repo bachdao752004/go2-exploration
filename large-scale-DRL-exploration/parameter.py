@@ -61,3 +61,25 @@ USE_GPU = False  # do you want to collect training data using GPUs (better not)
 USE_GPU_GLOBAL = True  # do you want to train the network using GPUs
 NUM_GPU = 0  # 0 unless you want to collect data using GPUs
 
+
+# ---------------------------------------------------------------------------------------------
+# Overrides without editing this file: EXPL_PARAMS='{"NUM_META_AGENT": 2, ...}' or
+# EXPL_PARAMS=path/to/config.json. Read via the environment so Ray workers (separate processes)
+# get the same values. Derived values (paths, ranges) are recomputed afterwards.
+import json as _json
+import os as _os
+
+_raw = _os.environ.get('EXPL_PARAMS')
+if _raw:
+    _cfg = _json.load(open(_raw)) if _os.path.isfile(_raw) else _json.loads(_raw)
+    _unknown = [k for k in _cfg if k not in globals()]
+    assert not _unknown, f'EXPL_PARAMS: unknown parameters {_unknown}'
+    for _k, _v in _cfg.items():
+        if _k in ('MAP_DIRS', 'EVAL_MAP_DIRS'):
+            _v = [tuple(d) for d in _v]
+        globals()[_k] = _v
+    model_path = f'model/{FOLDER_NAME}'
+    train_path = f'train/{FOLDER_NAME}'
+    gifs_path = f'gifs/{FOLDER_NAME}'
+    UTILITY_RANGE = 0.8 * SENSOR_RANGE
+    UPDATING_MAP_SIZE = 4 * SENSOR_RANGE + 4 * NODE_RESOLUTION

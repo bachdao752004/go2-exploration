@@ -17,11 +17,19 @@ class Worker:
         self.save_image = save_image
         self.device = device
 
-        self.env = Env(global_step, plot=self.save_image)
-        self.robot = Agent(policy_net, self.device, self.save_image)
-
-        self.ground_truth_node_manager = GroundTruthNodeManager(self.robot.node_manager, self.env.ground_truth_info,
-                                                                device=self.device, plot=self.save_image)
+        # Maps whose ground-truth graph does not fit NODE_PADDING_SIZE would trip the padding assert
+        # (a few large CogniPlan outdoor maps); skip to the next map instead of crashing the run.
+        map_offset = 0
+        while True:
+            self.env = Env(global_step + map_offset, plot=self.save_image)
+            self.robot = Agent(policy_net, self.device, self.save_image)
+            self.ground_truth_node_manager = GroundTruthNodeManager(
+                self.robot.node_manager, self.env.ground_truth_info, device=self.device, plot=self.save_image)
+            n_gt = len(self.ground_truth_node_manager.nodes_dict)
+            if n_gt < NODE_PADDING_SIZE or map_offset >= 50:
+                break
+            print(f"skip map {self.env.map_path}: {n_gt} ground-truth nodes >= NODE_PADDING_SIZE {NODE_PADDING_SIZE}")
+            map_offset += 1
 
         self.episode_buffer = []
         self.perf_metrics = dict()

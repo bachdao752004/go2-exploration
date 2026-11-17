@@ -1,8 +1,8 @@
 """Fake 2D world for the step-9 gate (no Isaac): closes the loop
 ARiADNE planner -> subgoal_splitter -> (fake navigator) -> outcome_monitor -> planner.
 
-The fake navigator drives a holonomic point robot straight at /navigation_goal (speed v), stops at
-walls (inflated by robot radius). With --block-prob p, each new sub-goal is "blocked" with
+The fake navigator drives a holonomic disc robot at /navigation_goal (speed v); at walls it slides
+(tries +-30/60/90 deg deviations that still reduce the distance) like a minimal local planner. With --block-prob p, each new sub-goal is "blocked" with
 probability p (robot does not move), to exercise BLOCKED -> edge masking -> replanning.
 Publishes /clock (time scaled by --speedup; run the other nodes with use_sim_time:=true),
 /odom, /projected_map (ray-cast belief, 0.4 m cells). Logs a summary JSON at the end.
@@ -79,6 +79,10 @@ class FakeWorld(Node):
         ok = (r >= 0) & (r < self.free.shape[0]) & (c >= 0) & (c < self.free.shape[1])
         return bool(ok and self.free[r, c])
 
+    def _clear(self, xy):
+        return all(self.is_free(xy + self.a.radius * np.array([np.cos(t), np.sin(t)]))
+                   for t in np.linspace(0, 2 * np.pi, 8, endpoint=False))
+
     def _sense(self):
         ang = np.radians(np.arange(0, 360, 0.5))
         dist = np.arange(0, self.a.sensor_range, CELL / 2)
@@ -106,13 +110,20 @@ class FakeWorld(Node):
             d = self.goal - self.pos
             n = np.hypot(*d)
             if n > 0.05:
-                step = d / n * min(self.a.speed * self.dt, n)
-                nxt = self.pos + step
-                clear = all(self.is_free(nxt + self.a.radius * np.array([np.cos(t), np.sin(t)]))
-                            for t in np.linspace(0, 2 * np.pi, 8, endpoint=False))
-                if clear:
-                    self.travel += np.hypot(*step)
-                    self.pos = nxt
+                # minimal local avoidance (REASAN nav is a local planner): go straight if possible,
+                # otherwise slide along the obstacle with the deviation that still makes progress
+                step_len = min(self.a.speed * self.dt, n)
+                base = np.arctan2(d[1], d[0])
+                for dev in (0, 30, -30, 60, -60, 90, -90):
+                    ang = base + np.radians(dev)
+                    step = step_len * np.array([np.cos(ang), np.sin(ang)])
+                    nxt = self.pos + step
+                    if np.hypot(*(self.goal - nxt)) >= n and dev != 0:
+                        continue
+                    if self._clear(nxt):
+                        self.travel += np.hypot(*step)
+                        self.pos = nxt
+                        break
         od = Odometry()
         od.header.frame_id, od.child_frame_id = "map", "base"
         od.header.stamp = self.stamp()

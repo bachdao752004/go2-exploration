@@ -1,0 +1,28 @@
+# Python / build
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+install/
+log/
+
+# Heavy / reproducible artifacts (keep out of git)
+*.pt
+*.pth
+*.ckpt
+*.h5
+*.usd
+*.usda
+*.usdc
+*.usdz
+deployment/isaacsim/vm_isaac/scenes_usd/
+isaaclab_training/logs/**/events.out.*
+isaaclab_training/logs/**/*.pt
+
+# Training / eval outputs
+large-scale-DRL-exploration/model/
+large-scale-DRL-exploration/train/
+large-scale-DRL-exploration/gifs/
+p1_results/
+runs/
+wandb/

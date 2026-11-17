@@ -107,13 +107,13 @@ Bước 2–3 (GPU) và bước 4–5 (CPU) chạy song song được.
 **Mục tiêu:** code có mặt trên máy 5090 và môi trường không xung đột với Project 2.
 
 **Làm gì:**
-1. Biến `1_project/` thành một git repo.
-   - `large-scale-DRL-exploration/` đang có `.git` riêng: xóa `.git` đó (vendor) và ghi commit
-     `94c7f375` vào README, vì bạn sẽ sửa code này.
-   - `.gitignore`: `isaaclab_training/logs/`, `deployment/isaacsim/vm_isaac/scenes_usd/`, `*.pth`,
-     `*.onnx`, `*.h5`, `train/`, `gifs/`, `model/`. Các file lớn copy sang máy 5090 riêng (rsync),
-     hoặc dùng git-lfs.
-   - Push lên remote riêng tư, rồi pull trên máy 5090.
+1. Biến `1_project/` thành một git repo. **[ĐÃ XONG 2026-11-17: commit `281a3ae`, tag `baseline-upstream`]**
+   - `.git` upstream của `large-scale-DRL-exploration/` đã chuyển sang
+     `local_planner/_archive_upstream_git/` (không xóa); commit `94c7f375` ghi trong README.
+   - `.gitignore` bỏ: scene USD, `*.pt`, `*.pth`, `*.h5`, `model/`, `train/`, `gifs/`, `p1_results/`.
+     File `.onnx` và config trong `logs/` vẫn được track (nhỏ). Checkpoint `.pt/.pth` copy sang
+     máy 5090 riêng (rsync).
+   - Repo chỉ nằm trên máy này (không có remote). Sang 5090: `git clone` qua ssh từ máy này.
 2. Trên máy 5090:
    ```bash
    conda create -n env_p1 --clone isaac_lab

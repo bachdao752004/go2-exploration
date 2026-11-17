@@ -170,9 +170,16 @@ def plan_subgoals(grid: Grid, start_xy, goal_xy, robot_radius: float, max_spacin
         if path is None:
             continue
         corners = np.array([grid.to_world(rc) for rc in simplify(passable, path)])
-        corners[0] = start_xy
         if passable[grid.to_cell(goal_xy)]:
             corners[-1] = goal_xy  # keep the planner's waypoint exactly when it is itself passable
-        return cut_subgoals(corners, max_spacing, turn_split_deg), corners, mode
+        start_cell = grid.to_cell(start_xy)
+        if grid.inside(start_cell) and passable[start_cell]:
+            corners[0] = start_xy
+            return cut_subgoals(corners, max_spacing, turn_split_deg), corners, mode
+        # robot is inside the inflation zone (e.g. pushed next to a wall): first get back to the
+        # nearest safe cell, then follow the path from there
+        escape = corners[0].copy()
+        rest = cut_subgoals(corners, max_spacing, turn_split_deg)
+        return np.vstack([escape[None], rest]), np.vstack([start_xy[None], corners]), mode
     corners = np.stack([start_xy, goal_xy])
     return cut_subgoals(corners, max_spacing, turn_split_deg), corners, "straight"

@@ -152,3 +152,12 @@ def test_clearance_measured_to_obstacle_edge():
     pm = passable_mask(g, robot_radius=0.35)
     # cell 9 centre x=3.8 is 0.2 m from the wall edge -> not passable; cell 8 (x=3.4) is 0.6 m -> ok
     assert not pm[5, 9] and pm[5, 8]
+
+
+def test_escape_inflation_zone_first():
+    g = wall_grid()  # wall cells x in [10.0, 10.3)
+    start = (9.85, 5.0)  # 0.15 m from the wall edge: inside the 0.35 m inflation zone
+    sg, corners, mode = plan_subgoals(g, start, (5, 5), robot_radius=0.35, max_spacing=3.2)
+    assert mode == "known"
+    assert 0.0 < np.hypot(*(sg[0] - np.array(start))) < 0.5 and sg[0][0] < 9.7  # step away from the wall
+    assert np.allclose(sg[-1], [5, 5])

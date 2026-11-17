@@ -226,9 +226,10 @@ Viết `isaaclab_training/go2_lidar/go2_lidar/terrain/occupancy_terrain.py`:
 ### 3c. Phân tích và fit
 - Vẽ P(reached) theo `d_euclid` và theo `d_path`.
   **`reliable_range` = khoảng cách lớn nhất mà P(reached) ≥ 0.9.** Dự kiến khoảng 4–6 m, vì goal
-  lúc train tối đa 7.5 m và episode chỉ 10 s.
-- Fit logistic regression: `P(reached) = σ(w0 + w1·d_path + w2/min_clearance + w3·max_turn)`.
-  Fit hồi quy tuyến tính: `t ≈ a + b·d_path + c·max_turn`.
+  lúc train tối đa 7.5 m và episode thực tế 15 s.
+- Fit logistic regression (đúng dạng `nav_outcome.py` dùng):
+  `P(reached) = σ(b0 + b_dist·d_path + b_clear·min(min_clearance, 1.5) + b_turn·|init_turn|)`.
+  Thời gian: `t ≈ t0 + d_path / v_nom + |init_turn| / w_nom`. `min_clearance` đo tới **mép** ô vật cản.
 - Lưu `results/outcome_model.json` (hệ số + dải đặc trưng hợp lệ).
 
 **Gate:**
@@ -250,6 +251,18 @@ Viết `isaaclab_training/go2_lidar/go2_lidar/terrain/occupancy_terrain.py`:
 > ROS planner), `nearest`, `utility`. Phát hiện: argmax có thể kẹt vòng A-B-A-B khi frontier còn lại ở
 > xa hơn ~40 m (ngoài `UPDATING_MAP_SIZE/2`), ví dụ `tunnel_1` → dùng `drl_guard` làm số chính.
 > Checkpoint: `model/ariadne_ros/checkpoint.pth` (copy từ ROS planner, nạp khớp `PolicyNet`).
+>
+> **Kết quả (150 map eval, môi trường lý tưởng — luôn tới waypoint) — GATE ĐẠT:**
+>
+> | Cách | Hoàn thành | Quãng đường TB (m) | Tới 90% (m) | Tới 99% (m) |
+> |---|---|---|---|---|
+> | `drl` | 97.3% (kẹt 4 map) | 362 | 260 | 308 |
+> | **`drl_guard`** | 100% | **322** | 261 | 310 |
+> | `nearest` | 100% | 358 | 271 | 330 |
+> | `utility` | 100% | 352 | **245** | **305** |
+>
+> ARiADNE+ có chống lặp đi ít hơn nearest ~10%. Utility tới 90% nhanh hơn — mốc cần vượt sau
+> fine-tune. File: `results/explorer_baseline*.csv`, `results/explorer_baseline_coverage.png`.
 
 **Làm gì** trong `large-scale-DRL-exploration/`:
 1. **Đọc bản đồ** (`env.py: import_ground_truth`): hiện chỉ đọc thư mục `maps` và luôn
@@ -334,17 +347,22 @@ paper.
 
 ## Bước 6: Fine-tune SAC và đánh giá 2D
 
-**Làm gì:**
-- Trong `parameter.py`:
-  - `LOAD_MODEL = True`
-  - `FOLDER_NAME = 'finetune_navaware'`, rồi copy checkpoint vào `model/finetune_navaware/`
-  - **giữ** `NODE_RESOLUTION = 4.0`, `SENSOR_RANGE = 16` (đầu vào mạng chuẩn hóa theo hai giá trị
-    này)
-  - `LR = 1e-5` như gốc
-- Bản đồ train: dungeon + CogniPlan `maps_train`. **Không** dùng `maps_eval`.
-- Chạy `python driver.py`: 16 worker (ray), khoảng 8 GB VRAM, 20 GB RAM.
-- Theo dõi tensorboard: reward, `travel_dist`, `explored_rate`, `success_rate`, `failed_calls`,
-  `log_alpha`. Dừng khi các chỉ số đi ngang (ước lượng 0.5–1 ngày).
+**Làm gì:** (không sửa `parameter.py`; cấu hình nằm ở `configs/finetune_navaware.json`)
+```bash
+cd large-scale-DRL-exploration
+mkdir -p model/finetune_navaware && cp model/ariadne_ros/checkpoint.pth model/finetune_navaware/
+# results/outcome_model.json phải có từ bước 3
+EXPL_PARAMS=configs/finetune_navaware.json python driver.py
+```
+- Config đặt sẵn: `LOAD_MODEL`, `NAV_OUTCOME_MODEL` + `NAV_OUTCOME_JSON`, bản đồ dungeon + CogniPlan
+  `maps_train` (**không** `maps_eval`), `NODE_PADDING_SIZE = 400` (map outdoor CogniPlan có > 360
+  node; worker tự bỏ qua map vẫn quá lớn), 16 worker. **Giữ** `NODE_RESOLUTION 4.0`,
+  `SENSOR_RANGE 16`, `LR 1e-5` như gốc.
+- `EXPL_PARAMS` đọc qua biến môi trường nên tới được cả worker của Ray.
+- Cần `ray` (đầy đủ) và `tensorboard`. Khoảng 8 GB VRAM, ~20 GB RAM.
+- Theo dõi tensorboard: reward, `travel_dist`, `explored_rate`, `success_rate`, `Failed Nav Calls`,
+  `Travel Time`, `log_alpha`. Dừng khi các chỉ số đi ngang (ước lượng 0.5–1 ngày).
+- Pipeline đã chạy thử trên CPU với `configs/smoke_cpu.json` (vài episode, buffer nhỏ).
 - Đánh giá lại bằng `eval_driver.py` trên 150 map eval, **bật outcome model cho tất cả**:
   - (a) checkpoint gốc
   - (b) checkpoint fine-tune
@@ -392,7 +410,7 @@ hơn ở tỉ lệ hoàn thành. Nếu không đạt:
    - Mỗi 4 bước physics (50 Hz): dựng observation 45 chiều đúng như "Thông số tham chiếu", chạy
      ONNX, xử lý action (blend 0.8/0.2, ×0.25, hip ×0.5, + default), đặt position target.
    - **Map khớp theo tên** giữa thứ tự của policy và thứ tự DOF trong Isaac Sim.
-   - Đặt PD **stiffness 25, damping 0.5** và các thông số actuator giống Isaac Lab.
+   - Đặt PD **stiffness 35, damping 0.5** (giá trị env thực sự dùng lúc train) và effort 23.5.
    - Đọc lệnh từ `transport.read_cmd_vel()` (topic `/cmd_vel`) và kẹp theo `loco_limits.yaml`.
 3. **Đăng ký:** trong `policies/__init__.py`, thêm vào `POLICY_CLASS_NAMES`,
    `ALLOWED_POLICIES_PER_VERSION[("go2","reasan")]` và `_MODULE_FOR`.
@@ -500,12 +518,15 @@ vật cản, không ngã. Thử thêm vài goal 1–5 m.
   - → **BLOCKED**: tiến về goal < 0.2 m trong 4 s
   - → **TIMEOUT**: quá `3·d/v_nom + 5 s`
   - → **FELL**
-- **Phát** `/nav_outcome`: dùng `std_msgs/String` chứa JSON cho nhanh, sau này đổi sang msg riêng.
-  Nội dung: `{subgoal_id, waypoint, edge_from, edge_to, outcome, t, d_travelled}`.
+- **Phát** `/nav_outcome` (theo sub-goal, `std_msgs/String` JSON):
+  `{subgoal_id, goal, start, outcome, t, d_start, d_final, d_travelled}`.
+- Splitter gộp lại theo waypoint và phát **`/waypoint_outcome`**:
+  `{waypoint, edge_from, outcome, n_subgoals, subgoal_idx, path_mode}`.
 
 ### 9c. Sửa ARiADNE ROS planner
-- Subscribe `/nav_outcome`.
-- Khi BLOCKED / TIMEOUT: thêm cạnh (node gần vị trí bắt đầu → node waypoint) vào bộ nhớ blocked, TTL
+- Subscribe **`/waypoint_outcome`** (từ splitter, không phải `/nav_outcome`).
+- Khi BLOCKED / TIMEOUT / FELL: thêm cạnh (node gốc của waypoint → waypoint, và node gần robot →
+  waypoint) vào bộ nhớ blocked, TTL
   N lần replan. Che cạnh **giống bước 5** trong `agent.get_observation` của planner, rồi **replan
   ngay** (không đợi chu kỳ 2.5 Hz).
 - Nạp checkpoint fine-tune từ bước 6. **Đồng bộ tham số với lúc train** (xem "Lỗi hay gặp" #1).
@@ -522,13 +543,12 @@ khoảng cách; giả BLOCKED thì planner đổi waypoint.
 | # | Chạy |
 |---|---|
 | 1 | vm_isaac: `python main.py --set active.family=go2 --set active.version=reasan --set scene.usd_path=<scene>` |
-| 2 | Octomap → `/projected_map` (từ `cogniplan_go2_ros/rl_planner/launch/octomap.launch.py`; point cloud phải ở **map frame**, kiểm tra TF `map → odom → base → lidar_link`) |
-| 3 | `sim_reasan_go2/run_nodes.sh` (rays, nav, filter) |
-| 4 | ARiADNE planner (đã sửa) |
-| 5 | `subgoal_splitter_node` + `outcome_monitor_node` |
-| 6 | `ros2 bag record /way_point /navigation_goal /nav_outcome /cmd_vel /odom /projected_map /runtime` |
+| 2 | `vm_isaac/sim_reasan/run_nodes.sh --robot=go2` (rays, nav, filter) |
+| 3 | `ros2 launch rl_planner exploration.launch.py reliable_range:=<bước 3> cloud_topic:=/lidar/points` — gồm octomap, planner (tham số lúc train), splitter, monitor. Kiểm tra TF `map → odom → base → lidar_link` |
+| 4 | `ros2 bag record /way_point /navigation_goal /nav_outcome /waypoint_outcome /cmd_vel /odom /projected_map /runtime` |
 
-Sau đó gom thành **một file launch**.
+Gate vòng kín đã chạy được **không cần Isaac** với `deployment/interface/test/fake_world.py`
+(map `room_1`, 900 s mô phỏng: phủ 0.96 khi không ép chặn, 0.95 khi ép chặn 20%).
 
 **Gate:**
 - Go2 tự khám phá **một tầng trong nhà** (ví dụ `scenes_usd/vmo_6th_floor` hoặc map dựng tường từ

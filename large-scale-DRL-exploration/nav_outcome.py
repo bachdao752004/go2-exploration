@@ -13,7 +13,7 @@ Features of a hop (current node -> next node), see segment_features():
     turn       angle between this hop's heading and the previous hop's heading (rad, 0 at start)
 
 DEFAULT_COEFFS are PLACEHOLDERS (plausible guesses), to be replaced by the fit from Isaac Lab
-navigator runs (step 3: scripts/p1_nav_eval.py -> fit_outcome_model.py -> outcome_model.json).
+navigator runs (step 3: scripts/nav_eval.py -> fit_outcome_model.py -> outcome_model.json).
 """
 import json
 

@@ -50,7 +50,7 @@ def run_worker(nav_model, n_steps=N_STEPS, seed=0):
     return w
 
 
-def test_p1_matches_teleport():
+def test_eval_matches_teleport():
     base = run_worker(nav_model=False)
     navp1 = run_worker(nav_model=forced(1.0))
     assert navp1.env.failed_calls == 0

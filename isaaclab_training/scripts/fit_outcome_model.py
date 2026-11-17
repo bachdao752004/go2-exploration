@@ -1,6 +1,6 @@
 """P1 step 3c — fit the navigator outcome model from nav_runs.csv (pure numpy, no Isaac).
 
-    python scripts/fit_outcome_model.py ../p1_results/nav_runs.csv [--all-pairs] [--out-dir ../p1_results]
+    python scripts/fit_outcome_model.py ../results/nav_runs.csv [--all-pairs] [--out-dir ../results]
 
 Writes:
     outcome_model.json   coefficients in the format of large-scale-DRL-exploration/nav_outcome.py

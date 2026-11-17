@@ -7,9 +7,9 @@ All envs receive the same scripted command sequence (each held SEG_S seconds). P
     falls (base contact / tilt -> the env resets; that env is marked fallen for the segment)
 Run from 1_project/isaaclab_training:
 
-    python scripts/p1_loco_check.py --load_run loco_1 --num_envs 64 --headless
+    python scripts/loco_check.py --load_run loco_1 --num_envs 64 --headless
 
-Outputs (--out_dir, default ../p1_results): loco_check.csv (one row per segment, env-averaged),
+Outputs (--out_dir, default ../results): loco_check.csv (one row per segment, env-averaged),
 loco_limits.yaml (largest commands per axis/direction with relative error < 15 % and no falls).
 """
 
@@ -22,7 +22,7 @@ import cli_args  # isort: skip
 
 parser = argparse.ArgumentParser(description="P1: locomotion command-tracking check.")
 parser.add_argument("--num_envs", type=int, default=64)
-parser.add_argument("--out_dir", type=str, default="../p1_results")
+parser.add_argument("--out_dir", type=str, default="../results")
 parser.add_argument("--seg_s", type=float, default=5.0)
 parser.add_argument("--measure_s", type=float, default=3.0)
 parser.add_argument("--max_rel_err", type=float, default=0.15)
@@ -63,21 +63,21 @@ SETTLE_S = 2.0
 
 
 class LocoCheckEnv(Go2LocoEnv):
-    """Commands come from self.p1_cmd instead of random resampling."""
+    """Commands come from self.fixed_cmd instead of random resampling."""
 
     def _reset_commands(self, masks=None):
-        if not hasattr(self, "p1_cmd"):
-            self.p1_cmd = torch.zeros(3, device=self.device)
+        if not hasattr(self, "fixed_cmd"):
+            self.fixed_cmd = torch.zeros(3, device=self.device)
         if masks is None:
             masks = torch.ones(self.num_envs, dtype=torch.bool, device=self.device)
         masks = masks.squeeze()
-        self._cmd_lin_vel[masks, :2] = self.p1_cmd[:2]
-        self._cmd_ang_vel[masks, 0] = self.p1_cmd[2]
+        self._cmd_lin_vel[masks, :2] = self.fixed_cmd[:2]
+        self._cmd_ang_vel[masks, 0] = self.fixed_cmd[2]
         self._cmd_resample_intervals[masks] = 1e9
         self._cmd_resample_accums[masks] = 0.0
 
     def set_command(self, vx, vy, wz):
-        self.p1_cmd = torch.tensor([vx, vy, wz], device=self.device)
+        self.fixed_cmd = torch.tensor([vx, vy, wz], device=self.device)
         self._reset_commands()
 
 
@@ -96,7 +96,7 @@ def main():
 
     log_root = os.path.abspath(os.path.join("logs", "rsl_rl", agent_cfg.experiment_name))
     resume_path = get_checkpoint_path(log_root, agent_cfg.load_run, agent_cfg.load_checkpoint)
-    print(f"[p1_loco_check] loading {resume_path}")
+    print(f"[loco_check] loading {resume_path}")
     runner = OnPolicyRunnerLoco(env, agent_cfg.to_dict(), log_dir=None, device=agent_cfg.device)
     runner.load(resume_path, load_optimizer=False)
     policy = runner.get_inference_policy(device=base.device)
@@ -182,7 +182,7 @@ def main():
         limits[ax] = [min(neg_ok) if neg_ok else 0.0, max(pos_ok) if pos_ok else 0.0]
     stop = [r for r in rows if r["segment"].startswith("stop")]
     with open(os.path.join(args_cli.out_dir, "loco_limits.yaml"), "w") as f:
-        f.write(f"# from scripts/p1_loco_check.py, {resume_path}\n")
+        f.write(f"# from scripts/loco_check.py, {resume_path}\n")
         f.write(f"# tracked = relative error < {args_cli.max_rel_err:.0%} over the last {args_cli.measure_s}s"
                 f" of a {args_cli.seg_s}s hold, no falls, {base.num_envs} envs\n")
         for ax, (lo, hi) in limits.items():

@@ -3,7 +3,7 @@
 Same belief graph, sensor and action space (one hop to a neighbour node) for every method.
 
     python eval_driver.py --ckpt model/ariadne_ros/checkpoint.pth            # 150 CogniPlan eval maps
-    python eval_driver.py --n-maps 6 --workers 6 --out ../p1_results/smoke   # quick check
+    python eval_driver.py --n-maps 6 --workers 6 --out ../results/smoke   # quick check
 
 Outputs (in --out): <name>.csv (one row per map x method), <name>_summary.csv,
 <name>_curves.npz (coverage vs distance), <name>_coverage.png.
@@ -202,7 +202,7 @@ def main():
     p.add_argument('--nav-outcome', default=None,
                    help="enable navigator outcome model: 'default' (placeholder) or path to fitted json")
     p.add_argument('--workers', type=int, default=max(1, os.cpu_count() - 1))
-    p.add_argument('--out', default='../p1_results')
+    p.add_argument('--out', default='../results')
     p.add_argument('--name', default='explorer_baseline')
     args = p.parse_args()
 

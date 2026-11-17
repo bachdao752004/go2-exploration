@@ -23,6 +23,6 @@ isaaclab_training/logs/**/*.pt
 large-scale-DRL-exploration/model/
 large-scale-DRL-exploration/train/
 large-scale-DRL-exploration/gifs/
-p1_results/
+/results/
 runs/
 wandb/

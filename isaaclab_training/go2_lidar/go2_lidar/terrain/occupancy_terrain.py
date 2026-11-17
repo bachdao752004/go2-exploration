@@ -7,7 +7,7 @@ Pipeline (all in metres, crop-local frame: origin = crop corner, x = column, y =
     sample_pairs(free_crop, ...)       -> (start, goal) pairs stratified by straight-line distance,
                                           each with A* path length, min clearance and turn features
 
-The Isaac side (scripts/p1_nav_eval.py) turns boxes into 1 m tall meshes and uses the pairs as
+The Isaac side (scripts/nav_eval.py) turns boxes into 1 m tall meshes and uses the pairs as
 spawn/goal flat patches. Only maps_eval is used here (never maps_train -> no leak into step 6).
 
 Feature definitions match large-scale-DRL-exploration/nav_outcome.py:

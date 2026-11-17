@@ -8,10 +8,10 @@ Each env repeatedly: spawn at a sampled start (random yaw), drive to the paired 
     fell      base contact or tilt (projected gravity z > -0.75)
 and appends one row to the CSV. Run from 1_project/isaaclab_training:
 
-    python scripts/p1_nav_eval.py --load_run nav_1 --num_envs 256 --n_runs 6000 --headless
+    python scripts/nav_eval.py --load_run nav_1 --num_envs 256 --n_runs 6000 --headless
 
-Outputs (--out_dir, default ../p1_results): nav_runs.csv, nav_pairs.csv, nav_layout.npz
-Then: python scripts/fit_outcome_model.py ../p1_results/nav_runs.csv
+Outputs (--out_dir, default ../results): nav_runs.csv, nav_pairs.csv, nav_layout.npz
+Then: python scripts/fit_outcome_model.py ../results/nav_runs.csv
 """
 
 import argparse
@@ -30,7 +30,7 @@ parser.add_argument("--maps", type=str, default="../datasets/cogniplan_maps/maps
 parser.add_argument("--max_crops", type=int, default=33)
 parser.add_argument("--n_per_bin", type=int, default=20, help="pairs per 1 m distance band per crop")
 parser.add_argument("--layout_seed", type=int, default=0)
-parser.add_argument("--out_dir", type=str, default="../p1_results")
+parser.add_argument("--out_dir", type=str, default="../results")
 parser.add_argument("--blocked_window", type=float, default=4.0, help="s without 0.2 m progress -> blocked")
 parser.add_argument("--disable_fabric", action="store_true", default=False)
 cli_args.add_rsl_rl_args(parser)
@@ -63,46 +63,46 @@ CSV_FIELDS = ["run_id", "env_id", "pair_id", "crop_id", "map", "d_euclid", "d_pa
               "final_dist", "n_contacts", "fell"]
 
 
-class P1NavEvalEnv(Go2NavEnv):
+class NavEvalEnv(Go2NavEnv):
     """Go2NavEnv with fixed start/goal pairs, per-pair time limits and outcome logging."""
 
     def __init__(self, cfg, blocked_window, **kwargs):
         super().__init__(cfg, **kwargs)  # builds the terrain -> fills ong.LAST_LAYOUT
-        pairs = self._p1_pairs = ong.LAST_LAYOUT["pairs"]
+        pairs = self._eval_pairs = ong.LAST_LAYOUT["pairs"]
         assert len(pairs) == self._flat_patches_1.shape[0]
         self._env_type[:] = 1  # every env uses the 'general' patches (= our pairs)
         d_path = torch.tensor([p["d_path"] for p in pairs], device=self.device)
-        self._p1_tmax = 3.0 * d_path / 1.0 + 5.0
-        self._p1_blocked_window = blocked_window
+        self._eval_tmax = 3.0 * d_path / 1.0 + 5.0
+        self._eval_blocked_window = blocked_window
         n = self.num_envs
-        self._p1_pair = torch.zeros(n, dtype=torch.long, device=self.device)
-        self._p1_best = torch.full((n,), 1e9, device=self.device)
-        self._p1_last_improve = torch.zeros(n, device=self.device)
-        self._p1_init_turn = torch.zeros(n, device=self.device)
-        self.p1_rows: list[dict] = []
+        self._eval_pair = torch.zeros(n, dtype=torch.long, device=self.device)
+        self._eval_best = torch.full((n,), 1e9, device=self.device)
+        self._eval_last_improve = torch.zeros(n, device=self.device)
+        self._eval_init_turn = torch.zeros(n, device=self.device)
+        self.eval_rows: list[dict] = []
 
     def _reset_robot_and_cmd(self, env_ids):
         super()._reset_robot_and_cmd(env_ids)
-        if not hasattr(self, "_p1_pair"):  # called during super().__init__? keep upstream behaviour
+        if not hasattr(self, "_eval_pair"):  # called during super().__init__? keep upstream behaviour
             return
         env_ids = env_ids.flatten()
         pair = self._goal_idx_general[env_ids]
-        self._p1_pair[env_ids] = pair
+        self._eval_pair[env_ids] = pair
         self._cmd_goal_w[env_ids, :2] = self._flat_patches_1_goals[pair, :2]  # exact goal (no +-0.25 noise)
-        self._episode_length_sec_per_env[env_ids] = self._p1_tmax[pair]
-        self._p1_best[env_ids] = 1e9
-        self._p1_last_improve[env_ids] = 0.0
+        self._episode_length_sec_per_env[env_ids] = self._eval_tmax[pair]
+        self._eval_best[env_ids] = 1e9
+        self._eval_last_improve[env_ids] = 0.0
 
     def _get_dones(self):
         t = self.episode_length_buf.float() * self.step_dt
         dist = torch.norm(self._cmd_goal_w[:, :2] - self._robot.data.root_pos_w[:, :2], dim=-1)
 
         first = self.episode_length_buf == 1  # heading error at the start of the episode
-        self._p1_init_turn[first] = self._cmd_goal_heading_b[first, 0]
+        self._eval_init_turn[first] = self._cmd_goal_heading_b[first, 0]
 
-        improved = dist < self._p1_best - PROGRESS_EPS
-        self._p1_best = torch.where(improved, dist, self._p1_best)
-        self._p1_last_improve = torch.where(improved, t, self._p1_last_improve)
+        improved = dist < self._eval_best - PROGRESS_EPS
+        self._eval_best = torch.where(improved, dist, self._eval_best)
+        self._eval_last_improve = torch.where(improved, t, self._eval_last_improve)
 
         net = self._contact_sensor.data.net_forces_w_history
         fell = torch.any(torch.max(torch.norm(net[:, :, self._base_id_cs], dim=-1), dim=1)[0] > 1.0, dim=1)
@@ -110,7 +110,7 @@ class P1NavEvalEnv(Go2NavEnv):
         collided = torch.any(torch.norm(
             self._contact_sensor.data.net_forces_w[:, self._undesired_contact_body_ids_cs, :], dim=-1) > 1.0, dim=1)
         reached = dist < REACH_DIST
-        blocked = (t - self._p1_last_improve) > self._p1_blocked_window
+        blocked = (t - self._eval_last_improve) > self._eval_blocked_window
         time_out = t >= self._episode_length_sec_per_env
 
         outcome = torch.full_like(self.episode_length_buf, -1)
@@ -122,13 +122,13 @@ class P1NavEvalEnv(Go2NavEnv):
         if done.any():
             names = ("fell", "collision", "reached", "blocked", "timeout")
             for i in torch.nonzero(done).flatten().tolist():
-                p = self._p1_pairs[self._p1_pair[i].item()]
-                self.p1_rows.append({
-                    "env_id": i, "pair_id": self._p1_pair[i].item(), "crop_id": p["crop_id"],
+                p = self._eval_pairs[self._eval_pair[i].item()]
+                self.eval_rows.append({
+                    "env_id": i, "pair_id": self._eval_pair[i].item(), "crop_id": p["crop_id"],
                     "map": os.path.basename(p["map"]), "d_euclid": round(p["d_euclid"], 3),
                     "d_path": round(p["d_path"], 3), "min_clearance": round(p["min_clearance"], 3),
                     "max_turn_deg": round(p["max_turn_deg"], 1), "n_turns": p["n_turns"], "los": int(p["los"]),
-                    "init_turn_deg": round(math.degrees(self._p1_init_turn[i].item()), 1),
+                    "init_turn_deg": round(math.degrees(self._eval_init_turn[i].item()), 1),
                     "outcome": names[outcome[i].item()], "t_elapsed": round(t[i].item(), 2),
                     "t_max": round(self._episode_length_sec_per_env[i].item(), 2),
                     "final_dist": round(dist[i].item(), 3), "n_contacts": int(collided[i].item()),
@@ -166,12 +166,12 @@ def main():
     env_cfg.set_raycaster_measure_pattern("1x")  # as in train_nav.py
     env_cfg.terrain.terrain_generator = ong.make_terrain_cfg()
 
-    env = P1NavEvalEnv(env_cfg, args_cli.blocked_window)
+    env = NavEvalEnv(env_cfg, args_cli.blocked_window)
     env = RslRlVecEnvWrapper(env, clip_actions=agent_cfg.clip_actions)
 
     log_root = os.path.abspath(os.path.join("logs", "rsl_rl", agent_cfg.experiment_name))
     resume_path = get_checkpoint_path(log_root, agent_cfg.load_run, agent_cfg.load_checkpoint)
-    print(f"[p1_nav_eval] loading {resume_path}")
+    print(f"[nav_eval] loading {resume_path}")
     runner = OnPolicyRunner(env, agent_cfg.to_dict(), log_dir=None, device=agent_cfg.device, use_ray=True)
     runner.load(resume_path, load_optimizer=False)
     policy = runner.get_inference_policy(device=env.unwrapped.device)
@@ -206,19 +206,19 @@ def main():
                 obs, _, dones, _ = env.step(actions)
                 obs = obs["policy"]
                 memory.reset(dones)  # fresh LSTM state for envs that just reset
-            if base.p1_rows:
-                for row in base.p1_rows:
+            if base.eval_rows:
+                for row in base.eval_rows:
                     if written >= args_cli.n_runs:
                         break
                     writer.writerow({"run_id": written, **row})
                     written += 1
-                base.p1_rows.clear()
+                base.eval_rows.clear()
                 f.flush()
                 if written >= next_print:
                     next_print += 200
-                    print(f"[p1_nav_eval] {written}/{args_cli.n_runs} runs, {time.time() - t0:.0f}s")
+                    print(f"[nav_eval] {written}/{args_cli.n_runs} runs, {time.time() - t0:.0f}s")
 
-    print(f"[p1_nav_eval] wrote {written} runs to {runs_csv}")
+    print(f"[nav_eval] wrote {written} runs to {runs_csv}")
     env.close()
     simulation_app.close()
 

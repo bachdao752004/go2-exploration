@@ -1,7 +1,7 @@
 # Project 1 — Hướng dẫn triển khai chi tiết
 
 Hệ thống: **ARiADNE+ (global) → Sub-goal Splitter → REASAN nav (local) → REASAN filter (safety) →
-REASAN loco → Go2**, chạy trong Isaac Sim. Sơ đồ: `docs/p1_diagrams.drawio` (trang 1: block diagram,
+REASAN loco → Go2**, chạy trong Isaac Sim. Sơ đồ: `docs/diagrams.drawio` (trang 1: block diagram,
 trang 2: workflow).
 
 Mỗi bước có 4 phần: **Mục tiêu · Làm gì · Kiểm tra (gate) · Đầu ra**. Chỉ sang bước sau khi gate
@@ -112,7 +112,7 @@ Bước 2–3 (GPU) và bước 4–5 (CPU) chạy song song được.
 1. Biến `1_project/` thành một git repo. **[ĐÃ XONG 2026-11-17: commit `281a3ae`, tag `baseline-upstream`]**
    - `.git` upstream của `large-scale-DRL-exploration/` đã chuyển sang
      `local_planner/_archive_upstream_git/` (không xóa); commit `94c7f375` ghi trong README.
-   - `.gitignore` bỏ: scene USD, `*.pt`, `*.pth`, `*.h5`, `model/`, `train/`, `gifs/`, `p1_results/`.
+   - `.gitignore` bỏ: scene USD, `*.pt`, `*.pth`, `*.h5`, `model/`, `train/`, `gifs/`, `results/`.
      File `.onnx` và config trong `logs/` vẫn được track (nhỏ). Checkpoint `.pt/.pth` copy sang
      máy 5090 riêng (rsync).
    - Repo chỉ nằm trên máy này (không có remote). Sang 5090: `git clone` qua ssh từ máy này.
@@ -154,11 +154,11 @@ nằm trong `scripts/` và `rsl_rl/runners/`; xem `1_project/README.md` mục "P
 **Mục tiêu:** biết loco *thực sự* bám lệnh tới đâu, để đặt giới hạn cho nav và splitter.
 
 > **Trạng thái 2026-11-17:** script đã viết, **chưa chạy** (cần 5090):
-> `cd isaaclab_training && python scripts/p1_loco_check.py --load_run loco_1 --num_envs 64 --headless`
-> → `p1_results/loco_check.csv`, `p1_results/loco_limits.yaml`. Giữa các lệnh có 2 s lệnh 0 để ổn định;
+> `cd isaaclab_training && python scripts/loco_check.py --load_run loco_1 --num_envs 64 --headless`
+> → `results/loco_check.csv`, `results/loco_limits.yaml`. Giữa các lệnh có 2 s lệnh 0 để ổn định;
 > tắt push và lực ngoài.
 
-**Làm gì:** viết `isaaclab_training/scripts/p1_loco_check.py` (dựa trên `play_loco.py`).
+**Làm gì:** viết `isaaclab_training/scripts/loco_check.py` (dựa trên `play_loco.py`).
 - Tắt việc lấy mẫu lệnh ngẫu nhiên: ghi đè `_reset_commands`, hoặc đặt khoảng resample rất lớn rồi
   gán `_cmd_lin_vel` / `_cmd_ang_vel` trực tiếp.
 - Bộ lệnh, mỗi lệnh giữ 5 s, 64 env, địa hình phẳng và gồ ghề nhẹ:
@@ -175,7 +175,7 @@ nằm trong `scripts/` và `rsl_rl/runners/`; xem `1_project/README.md` mục "P
 
 **Gate:** với dải lệnh dùng cho nav, sai số < 15% và không ngã.
 
-**Đầu ra:** `p1_results/loco_limits.yaml`, ví dụ:
+**Đầu ra:** `results/loco_limits.yaml`, ví dụ:
 ```yaml
 vx: [-1.0, 1.5]   # dải bám tốt (điền số đo thật)
 vy: [-0.8, 0.8]
@@ -192,9 +192,9 @@ stop_distance_from_1.5: 0.4
 > **Trạng thái 2026-11-17:** code đã viết, **chưa chạy trong Isaac** (cần 5090):
 > - 3a: `go2_lidar/terrain/occupancy_terrain.py` (numpy, có test `tests/test_occupancy_terrain.py`) +
 >   `occupancy_nav_generator.py` (lớp con `NavTerrainGenerator`: 33 crop 24.8 m, tường 1 m).
-> - 3b: `python scripts/p1_nav_eval.py --load_run nav_1 --num_envs 256 --n_runs 6000 --headless`
+> - 3b: `python scripts/nav_eval.py --load_run nav_1 --num_envs 256 --n_runs 6000 --headless`
 >   → `nav_runs.csv`, `nav_pairs.csv`, `nav_layout.npz`.
-> - 3c: `python scripts/fit_outcome_model.py ../p1_results/nav_runs.csv` → `outcome_model.json`
+> - 3c: `python scripts/fit_outcome_model.py ../results/nav_runs.csv` → `outcome_model.json`
 >   (định dạng của `nav_outcome.py`, dùng thẳng cho `NAV_OUTCOME_JSON`), `outcome_fit.png`,
 >   `outcome_bins.csv`. Đã kiểm chứng trên dữ liệu giả: khôi phục đúng hệ số.
 > - Đặc trưng khớp môi trường 2D: `d_path`, `min_clearance` (chặn trên 1.5 m), `|init_turn|`
@@ -210,12 +210,12 @@ Viết `isaaclab_training/go2_lidar/go2_lidar/terrain/occupancy_terrain.py`:
 - Mỗi ô vật cản dựng thành hộp cao 1.0 m (gộp các ô liền nhau thành ít mesh cho nhanh).
 - Xuất thành sub-terrain cho `TerrainGeneratorCfg`, có `flat_patches` để đặt robot và goal.
 
-### 3b. Script đánh giá `scripts/p1_nav_eval.py`
+### 3b. Script đánh giá `scripts/nav_eval.py`
 - Dùng `go2_nav_env` ở chế độ play, terrain từ 3a, chuỗi nav_1 → filter_1 → loco_1 như lúc train.
 - Lấy mẫu cặp (start, goal) trên vùng trống, khoảng cách đường thẳng 1–10 m. Tính đường A* trên
   lưới để có chiều dài đường đi.
 - Chạy mỗi cặp với `T_max = 3 × (đường A* / 1.0 m/s) + 5 s`.
-- Ghi mỗi lần chạy một dòng vào `p1_results/nav_runs.csv`:
+- Ghi mỗi lần chạy một dòng vào `results/nav_runs.csv`:
   ```
   map_id, d_euclid, d_path, min_clearance, max_turn_deg, n_turns, outcome, t_elapsed, n_contacts, fell
   ```
@@ -229,7 +229,7 @@ Viết `isaaclab_training/go2_lidar/go2_lidar/terrain/occupancy_terrain.py`:
   lúc train tối đa 7.5 m và episode chỉ 10 s.
 - Fit logistic regression: `P(reached) = σ(w0 + w1·d_path + w2/min_clearance + w3·max_turn)`.
   Fit hồi quy tuyến tính: `t ≈ a + b·d_path + c·max_turn`.
-- Lưu `p1_results/outcome_model.json` (hệ số + dải đặc trưng hợp lệ).
+- Lưu `results/outcome_model.json` (hệ số + dải đặc trưng hợp lệ).
 
 **Gate:**
 - Nếu ở 3–5 m P(reached) ≥ 0.9: **không cần train lại nav**.
@@ -275,7 +275,7 @@ Viết `isaaclab_training/go2_lidar/go2_lidar/terrain/occupancy_terrain.py`:
 **Gate:** số liệu của checkpoint gốc hợp lý: tốt hơn nearest-frontier về quãng đường, như trong
 paper.
 
-**Đầu ra:** `p1_results/explorer_baseline.csv` + hình.
+**Đầu ra:** `results/explorer_baseline.csv` + hình.
 
 ---
 
@@ -337,7 +337,7 @@ paper.
 **Làm gì:**
 - Trong `parameter.py`:
   - `LOAD_MODEL = True`
-  - `FOLDER_NAME = 'p1_finetune_navaware'`, rồi copy checkpoint vào `model/p1_finetune_navaware/`
+  - `FOLDER_NAME = 'finetune_navaware'`, rồi copy checkpoint vào `model/finetune_navaware/`
   - **giữ** `NODE_RESOLUTION = 4.0`, `SENSOR_RANGE = 16` (đầu vào mạng chuẩn hóa theo hai giá trị
     này)
   - `LR = 1e-5` như gốc
@@ -356,7 +356,7 @@ hơn ở tỉ lệ hoàn thành. Nếu không đạt:
 - chỉnh `FAIL_PENALTY` và TTL
 - kiểm tra outcome model có quá khắt khe không
 
-**Đầu ra:** `model/p1_finetune_navaware/checkpoint.pth` + bảng so sánh 2D.
+**Đầu ra:** `model/finetune_navaware/checkpoint.pth` + bảng so sánh 2D.
 
 ---
 

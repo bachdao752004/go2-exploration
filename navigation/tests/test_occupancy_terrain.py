@@ -10,7 +10,7 @@ import numpy as np
 from go2_lidar.terrain import occupancy_terrain as ot
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-EVAL = os.path.join(ROOT, "datasets", "cogniplan_maps", "maps_eval")
+EVAL = os.path.join(ROOT, "datasets", "exploration_maps", "maps_eval")
 
 
 def _cover(free, boxes):

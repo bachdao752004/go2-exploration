@@ -9,15 +9,15 @@
       2
     ],
     [
-      "../datasets/cogniplan_maps/maps_train/room",
+      "../datasets/exploration_maps/maps_train/room",
       1
     ],
     [
-      "../datasets/cogniplan_maps/maps_train/tunnel",
+      "../datasets/exploration_maps/maps_train/tunnel",
       1
     ],
     [
-      "../datasets/cogniplan_maps/maps_train/outdoor",
+      "../datasets/exploration_maps/maps_train/outdoor",
       1
     ]
   ],

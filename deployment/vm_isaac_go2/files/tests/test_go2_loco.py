@@ -1,4 +1,4 @@
-"""Go2REASANLocoPolicy without Isaac Sim: isaacsim modules are stubbed, the ONNX path is real.
+"""Go2NavigationLocoPolicy without Isaac Sim: isaacsim modules are stubbed, the ONNX path is real.
 
     cd deployment/isaacsim/vm_isaac && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests -q
 Checks: name-based joint mapping, 45-d observation layout/scales, action smoothing + hip scaling,
@@ -51,7 +51,7 @@ def _install_stubs():
 
 _install_stubs()
 pytest.importorskip("onnxruntime")
-from policies.platforms.go2.reasan.controllers import loco  # noqa: E402
+from policies.platforms.go2.navigation.controllers import loco  # noqa: E402
 
 # Isaac Sim DOF order differs from training order on purpose (leg-major) to exercise the mapping.
 SIM_ORDER = ["FL_hip_joint", "FL_thigh_joint", "FL_calf_joint", "FR_hip_joint", "FR_thigh_joint", "FR_calf_joint",
@@ -107,7 +107,7 @@ class FakeRobot:
 
 
 def make_controller(rng):
-    c = loco.Go2REASANLocoPolicy.__new__(loco.Go2REASANLocoPolicy)
+    c = loco.Go2NavigationLocoPolicy.__new__(loco.Go2NavigationLocoPolicy)
     c.robot = FakeRobot(rng)
     c.policy = loco.load_onnx_session(loco.CHECKPOINT_PATH)
     c._decimation = 4

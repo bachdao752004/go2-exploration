@@ -25,7 +25,7 @@ import cli_args  # isort: skip
 parser = argparse.ArgumentParser(description="P1: evaluate the Go2 nav stack on occupancy-map crops.")
 parser.add_argument("--num_envs", type=int, default=256)
 parser.add_argument("--n_runs", type=int, default=6000, help="stop after this many finished episodes")
-parser.add_argument("--maps", type=str, default="../datasets/cogniplan_maps/maps_eval",
+parser.add_argument("--maps", type=str, default="../datasets/exploration_maps/maps_eval",
                     help="dir with room/ tunnel/ outdoor/ subdirs (EVAL maps only)")
 parser.add_argument("--max_crops", type=int, default=33)
 parser.add_argument("--n_per_bin", type=int, default=20, help="pairs per 1 m distance band per crop")

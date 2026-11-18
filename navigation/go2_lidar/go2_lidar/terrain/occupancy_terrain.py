@@ -1,7 +1,7 @@
 """P1 step 3a — indoor occupancy terrain built from CogniPlan maps (pure numpy/scipy; no Isaac).
 
 Pipeline (all in metres, crop-local frame: origin = crop corner, x = column, y = row):
-    load_cogniplan_map(png)            -> bool free grid (0.4 m cells)
+    load_map_png(png)            -> bool free grid (0.4 m cells)
     select_crops(free, ...)            -> crops of crop_cells x crop_cells with enough free space
     obstacle_boxes(free_crop)          -> merged axis-aligned wall boxes (cx, cy, sx, sy), + border walls
     sample_pairs(free_crop, ...)       -> (start, goal) pairs stratified by straight-line distance,
@@ -29,7 +29,7 @@ CELL = 0.4  # m, CogniPlan map resolution
 START_VALUE = 208
 
 
-def load_cogniplan_map(path: str) -> np.ndarray:
+def load_map_png(path: str) -> np.ndarray:
     """Return bool grid, True = free. Same convention as the 2D env: >150 free, 50..80 free, 208 start."""
     img = np.asarray(Image.open(path).convert("L")).astype(int)
     return (img > 150) | ((img <= 80) & (img >= 50))
@@ -224,7 +224,7 @@ def build_layout(map_paths: list[str], crop_cells: int = 62, crops_per_map: int 
     rng = np.random.default_rng(seed)
     layout = []
     for path in map_paths:
-        free = load_cogniplan_map(path)
+        free = load_map_png(path)
         for r, c in select_crops(free, crop_cells, max_crops=crops_per_map, rng=rng):
             sub = keep_largest_component(free[r:r + crop_cells, c:c + crop_cells])
             pairs = sample_pairs(sub, n_per_bin=n_per_bin, rng=rng)

@@ -47,7 +47,7 @@ EXPL="$ROOT/exploration"
 LAB="$ROOT/navigation"
 VM="${VM_ISAAC_DIR:-$ROOT/deployment/isaacsim/vm_isaac}"   # vm_isaac is NOT in git (internal); see deployment/vm_isaac_go2
 WS="$ROOT/deployment/ros_ws"
-PLANNER_SRC="$ROOT/deployment/ros_planner/ARiADNE-ROS-Planner-humble/src/rl_planner"
+PLANNER_SRC="$ROOT/deployment/exploration_planner/src/rl_planner"
 RES="$ROOT/results"
 LOGDIR="$RES/logs"
 mkdir -p "$RES" "$LOGDIR"
@@ -100,8 +100,8 @@ stage_setup() {
         warn "no vm_isaac at $VM (set VM_ISAAC_DIR); needed only for deploy"
     fi
     [[ $missing == 0 ]] || die "copy the missing files (on the source machine: ./run.sh pack, then scp + untar)"
-    mkdir -p "$EXPL/model/ariadne_ros"
-    [[ -f "$EXPL/model/ariadne_ros/checkpoint.pth" ]] || cp "$PLANNER_SRC/rl_planner/model/checkpoint.pth" "$EXPL/model/ariadne_ros/"
+    mkdir -p "$EXPL/model/pretrained"
+    [[ -f "$EXPL/model/pretrained/checkpoint.pth" ]] || cp "$PLANNER_SRC/rl_planner/model/checkpoint.pth" "$EXPL/model/pretrained/"
 
     say "conda env $ISAACLAB_ENV (Isaac Lab + explorer)"
     eval "$(conda shell.bash hook)"
@@ -169,7 +169,7 @@ stage_finetune() {
     if [[ -f "$RES/.finetune_done" && "${FORCE:-0}" != 1 ]]; then say "finetune: done ($ck)"; return; fi
     conda_on "$ISAACLAB_ENV" ISAACLAB_ENV
     mkdir -p "$(dirname "$ck")"
-    [[ -f "$ck" ]] || cp "$EXPL/model/ariadne_ros/checkpoint.pth" "$ck"   # otherwise: resume
+    [[ -f "$ck" ]] || cp "$EXPL/model/pretrained/checkpoint.pth" "$ck"   # otherwise: resume
     say "step 6: SAC fine-tune ($FINETUNE_CONFIG; tensorboard --logdir $EXPL/train) log $LOGDIR/finetune.log"
     (cd "$EXPL" && EXPL_PARAMS="$FINETUNE_CONFIG" python driver.py) 2>&1 | tee "$LOGDIR/finetune.log"
     grep -q "MAX_TRAIN_EPISODES=.*reached" "$LOGDIR/finetune.log" && touch "$RES/.finetune_done"
@@ -183,7 +183,7 @@ stage_eval2d() {
     if ! done_or_force "$RES/navaware_original_summary.csv" "$RES/navaware_finetuned_summary.csv"; then
         conda_on "$ISAACLAB_ENV" ISAACLAB_ENV
         say "step 6 eval: 150 eval maps, outcome model ON"
-        (cd "$EXPL" && python eval_driver.py --ckpt model/ariadne_ros/checkpoint.pth --methods drl_guard,nearest,utility \
+        (cd "$EXPL" && python eval_driver.py --ckpt model/pretrained/checkpoint.pth --methods drl_guard,nearest,utility \
             --nav-outcome "$RES/outcome_model.json" --out "$RES" --name navaware_original) | tee "$LOGDIR/eval2d_original.log"
         (cd "$EXPL" && python eval_driver.py --ckpt model/finetune_navaware/checkpoint.pth --methods drl_guard,drl \
             --nav-outcome "$RES/outcome_model.json" --out "$RES" --name navaware_finetuned) | tee "$LOGDIR/eval2d_finetuned.log"
@@ -237,14 +237,14 @@ deploy_one() {   # deploy_one <variant> <checkpoint>
     [[ -n "$isaac_lib" ]] || warn "Isaac ros2 bridge lib not found; set ISAACSIM_ROS_LIB if DDS fails"
     spawn "$LOGDIR/deploy_${variant}_isaac.log" \
         "source '$ROS_SETUP'; export LD_LIBRARY_PATH='$isaac_lib':\$LD_LIBRARY_PATH; eval \"\$(conda shell.bash hook)\"; \
-         conda activate '$ISAACSIM_ENV'; cd '$VM'; python main.py --set active.family=go2 --set active.version=reasan \
+         conda activate '$ISAACSIM_ENV'; cd '$VM'; python main.py --set active.family=go2 --set active.version=navigation \
          --set scene.usd_path='$DEPLOY_SCENE' --set simulation.headless=$DEPLOY_HEADLESS"
     say "[$variant] waiting for /odom and /lidar/points from Isaac Sim (up to 10 min)"
     wait_topic /odom 600 || die "no /odom from Isaac Sim; see $LOGDIR/deploy_${variant}_isaac.log"
     wait_topic /lidar/points 120 || die "no /lidar/points; see $LOGDIR/deploy_${variant}_isaac.log"
 
     say "[$variant] REASAN nodes (rays, nav, filter)"
-    spawn "$LOGDIR/deploy_${variant}_reasan.log" "source '$ROS_SETUP'; '$VM/sim_reasan/run_nodes.sh' --robot=go2"
+    spawn "$LOGDIR/deploy_${variant}_navnodes.log" "source '$ROS_SETUP'; '$VM/sim_reasan/run_nodes.sh' --robot=go2"
     sleep 5
     say "[$variant] octomap + ARiADNE planner + interface + logger (reliable_range $rr m)"
     spawn "$LOGDIR/deploy_${variant}_planner.log" \
@@ -273,7 +273,7 @@ stage_deploy() {
     for v in $DEPLOY_VARIANTS; do
         local ck
         case "$v" in
-            original)  ck="$EXPL/model/ariadne_ros/checkpoint.pth" ;;
+            original)  ck="$EXPL/model/pretrained/checkpoint.pth" ;;
             finetuned) ck="$EXPL/model/finetune_navaware/checkpoint.pth" ;;
             *) die "unknown variant $v" ;;
         esac
@@ -306,7 +306,7 @@ stage_test() {
     if [[ -d "$VM" ]]; then
         "$ROOT/deployment/vm_isaac_go2/install.sh" "$VM" >/dev/null
         (cd "$VM" && NAVIGATION_DIR="$LAB" PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 $py -m pytest -q -p no:cacheprovider \
-            tests/test_go2_loco.py tests/test_sim_reasan_go2.py)
+            tests/test_go2_loco.py tests/test_go2_navigation_rays.py)
     else
         warn "skip vm_isaac tests: no vm_isaac at $VM"
     fi
@@ -318,8 +318,8 @@ stage_pack() {
     (cd "$ROOT" && tar -cf "$out" --exclude='__pycache__' \
         navigation/logs/rsl_rl/go2_lidar/*/model_*.pt \
         navigation/logs/rsl_rl/go2_lidar/*/exported/policy.pt \
-        deployment/ros_planner/ARiADNE-ROS-Planner-humble/src/rl_planner/rl_planner/model/checkpoint.pth \
-        exploration/model/ariadne_ros/checkpoint.pth \
+        deployment/exploration_planner/src/rl_planner/rl_planner/model/checkpoint.pth \
+        exploration/model/pretrained/checkpoint.pth \
         "$(realpath --relative-to="$ROOT" "$VM")" \
         results/explorer_baseline* )
     ls -lh "$out"

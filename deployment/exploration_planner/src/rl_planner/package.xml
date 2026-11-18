@@ -3,7 +3,7 @@
 <package format="3">
   <name>rl_planner</name>
   <version>0.0.0</version>
-  <description>Ariadne ROS2 planner</description>
+  <description>Exploration planner (ARiADNE+) for ROS 2</description>
   <maintainer email="caoyuhong@nus.edu.sg">Yuhong Cao</maintainer>
   <license>MIT License</license>
 

@@ -7,7 +7,7 @@ follows below. Added here:
 | File | What |
 |---|---|
 | `nav_outcome.py` | Navigator outcome model: P(reached \| hop length, clearance, turn) and travel time; blocked-edge masking helper |
-| `env.py` | Multi-folder map loading (`MAP_DIRS`, CogniPlan maps); `NAV_OUTCOME_MODEL`: a hop can be **blocked** — the robot stays, pays the time, the edge is masked for `BLOCKED_TTL` steps, `FAIL_PENALTY` |
+| `env.py` | Multi-folder map loading (`MAP_DIRS`, `datasets/exploration_maps`); `NAV_OUTCOME_MODEL`: a hop can be **blocked** — the robot stays, pays the time, the edge is masked for `BLOCKED_TTL` steps, `FAIL_PENALTY` |
 | `agent.py`, `ground_truth_node_manager.py` | identical blocked-edge masking for policy and critic |
 | `eval_driver.py`, `baselines.py` | evaluation on fixed maps: `drl`, `drl_sample`, `drl_guard` (loop guard), `nearest`, `utility` frontier |
 | `parameter.py` | `EXPL_PARAMS='{...}'` or `EXPL_PARAMS=configs/x.json` overrides (reach Ray workers), `MAX_TRAIN_EPISODES` |
@@ -15,7 +15,7 @@ follows below. Added here:
 | `tests/` | `python -m pytest tests` (p = 1 equals teleporting, p = 0 masks edges, ...) |
 
 ```bash
-python eval_driver.py --ckpt model/ariadne_ros/checkpoint.pth                 # 150 eval maps
+python eval_driver.py --ckpt model/pretrained/checkpoint.pth                  # 150 eval maps
 python eval_driver.py --ckpt ... --nav-outcome ../results/outcome_model.json  # with navigator failures
 EXPL_PARAMS=configs/finetune_navaware.json python driver.py                    # fine-tune
 ```

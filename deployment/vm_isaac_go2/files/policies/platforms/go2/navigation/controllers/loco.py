@@ -30,7 +30,7 @@ from isaacsim.robot.policy.examples.controllers import PolicyController
 from policies.shared.onnx import load_onnx_session
 from policies.shared.paths import PROJECT_ROOT, asset_path
 
-CHECKPOINT_PATH = asset_path("go2", "reasan", "checkpoints", "loco_1.onnx")
+CHECKPOINT_PATH = asset_path("go2", "navigation", "checkpoints", "loco_1.onnx")
 LOCAL_USD = os.path.join(PROJECT_ROOT, "robots_usd", "go2", "go2.usd")
 NUCLEUS_USD_SUFFIX = "/Isaac/IsaacLab/Robots/Unitree/Go2/go2.usd"
 
@@ -82,7 +82,7 @@ def _find_articulation_root(prim_path: str) -> Optional[str]:
     return None
 
 
-class Go2REASANLocoPolicy(PolicyController):
+class Go2NavigationLocoPolicy(PolicyController):
     """Go2 velocity-command locomotion with REASAN loco_1 (consumes vm_isaac's /cmd_vel)."""
 
     def __init__(
@@ -145,7 +145,7 @@ class Go2REASANLocoPolicy(PolicyController):
         view.set_max_efforts(np.full((1, n), EFFORT_LIMIT, np.float32))
         view.set_max_joint_velocities(np.full((1, n), VEL_LIMIT, np.float32))
         self._reset_state()
-        print(f"[Go2REASANLocoPolicy] dof order {dof_names} -> training order map {self._idx.tolist()}")
+        print(f"[Go2NavigationLocoPolicy] dof order {dof_names} -> training order map {self._idx.tolist()}")
 
     def post_reset(self) -> None:
         super().post_reset()

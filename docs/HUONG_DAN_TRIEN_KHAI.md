@@ -61,7 +61,7 @@ Bước 2–3 (GPU) và bước 4–5 (CPU) chạy song song được.
   **ghi đè thành stiffness = 35 × U(0.9, 1.1), damping = 0.5 × U(0.9, 1.1)**; motor là `RandomDCMotor`
   (effort 23.5, strength ×U(0.9, 1.1)). Node phần cứng dùng kp 32 / kd 1. **Trong sim dùng kp 35, kd 0.5.**
 - **Thứ tự khớp:** policy dùng thứ tự của Isaac Lab (`FL_hip, FR_hip, RL_hip, RR_hip, …thigh…, …calf…`;
-  xem `sim_joint_names` trong `reference/reasan_go2_hardware/deployment/reasan/locomotion_node.cpp`).
+  xem `sim_joint_names` trong `reference/navigation_go2_hardware/deployment/reasan/locomotion_node.cpp`).
   Isaac Sim có thể xếp DOF khác, nên **luôn map theo tên khớp**.
 - Giới hạn lệnh lúc train: |vx| ≤ 2.5, |vy| ≤ 1.5, |wz| ≤ 3.0 (sẽ đo lại ở bước 2).
 
@@ -99,7 +99,7 @@ Bước 2–3 (GPU) và bước 4–5 (CPU) chạy song song được.
 - Tia "measure": gắn trên `base`, mẫu `Ray3D_3x180_Parallel` (3 lớp, cao 0.0 / 0.1 / 0.2 m).
 - LiDAR Mid360 mô phỏng: offset `(0.249, 0, 0.135)` so với `base`.
 
-**ARiADNE ROS planner** (`deployment/ros_planner/.../rl_planner.py`)
+**ARiADNE ROS planner** (`deployment/exploration_planner/src/rl_planner/rl_planner/rl_planner.py`)
 - Nhận: `/projected_map` (OccupancyGrid), `/state_estimation` (Odometry).
 - Phát: `/way_point` (PointStamped), cùng `/runtime`, `/node`, `/edge`, `/frontier` để hiển thị.
 - `replanning_frequency = 2.5` Hz.
@@ -114,7 +114,7 @@ Bước 2–3 (GPU) và bước 4–5 (CPU) chạy song song được.
 **Mục tiêu:** code có mặt trên máy 5090 và môi trường không xung đột với Project 2.
 
 **Làm gì:**
-1. Biến `1_project/` thành một git repo. **[ĐÃ XONG 2026-11-17: commit `281a3ae`, tag `baseline-upstream`]**
+1. Biến `1_project/` thành một git repo. **[ĐÃ XONG 2026-11-17; tag `baseline-upstream` = code upstream chưa sửa]**
    - `.git` upstream của `exploration/` đã chuyển sang
      `local_planner/_archive_upstream_git/` (không xóa); commit `94c7f375` ghi trong README.
    - `.gitignore` bỏ: scene USD, `*.pt`, `*.pth`, `*.h5`, `model/`, `train/`, `gifs/`, `results/`.
@@ -209,7 +209,7 @@ stop_distance_from_1.5: 0.4
 
 ### 3a. Bản đồ trong nhà cho Isaac Lab
 Viết `navigation/go2_lidar/go2_lidar/terrain/occupancy_terrain.py`:
-- Đầu vào: PNG CogniPlan (`datasets/cogniplan_maps/maps_eval/room|tunnel|outdoor`, 250×250, ô 0.4 m).
+- Đầu vào: PNG CogniPlan (`datasets/exploration_maps/maps_eval/room|tunnel|outdoor`, 250×250, ô 0.4 m).
   Chỉ dùng tập eval, **không dùng tập train**, để không rò dữ liệu sang bước 6.
 - Cắt các vùng khoảng **25×25 m** có nhiều vùng trống.
 - Mỗi ô vật cản dựng thành hộp cao 1.0 m (gộp các ô liền nhau thành ít mesh cho nhanh).
@@ -250,12 +250,12 @@ Viết `navigation/go2_lidar/go2_lidar/terrain/occupancy_terrain.py`:
 
 **Mục tiêu:** có số liệu "trước" để so.
 
-> **Trạng thái 2026-11-17:** code xong (commit `5ff7772`). Chạy:
+> **Trạng thái 2026-11-17:** code xong. Chạy:
 > `cd exploration && python eval_driver.py` (env `ros2-torch`, CPU, ~2–3 h cho 150 map × 5 cách).
 > Các cách: `drl` (argmax), `drl_sample`, `drl_guard` (argmax + chống lặp như `AVOID_OSCILLATION` của
 > ROS planner), `nearest`, `utility`. Phát hiện: argmax có thể kẹt vòng A-B-A-B khi frontier còn lại ở
 > xa hơn ~40 m (ngoài `UPDATING_MAP_SIZE/2`), ví dụ `tunnel_1` → dùng `drl_guard` làm số chính.
-> Checkpoint: `model/ariadne_ros/checkpoint.pth` (copy từ ROS planner, nạp khớp `PolicyNet`).
+> Checkpoint: `model/pretrained/checkpoint.pth` (copy từ ROS planner, nạp khớp `PolicyNet`).
 >
 > **Kết quả (150 map eval, môi trường lý tưởng — luôn tới waypoint) — GATE ĐẠT:**
 >
@@ -276,7 +276,7 @@ Viết `navigation/go2_lidar/go2_lidar/terrain/occupancy_terrain.py`:
    - Với map CogniPlan (250×250), **bỏ `block_reduce`**.
    - Cả hai loại map dùng chung 208 để đánh dấu điểm xuất phát.
 2. **Nạp checkpoint:** copy
-   `deployment/ros_planner/ARiADNE-ROS-Planner-humble/src/rl_planner/rl_planner/model/checkpoint.pth`
+   `deployment/exploration_planner/src/rl_planner/rl_planner/model/checkpoint.pth`
    vào `model/<FOLDER_NAME>/checkpoint.pth`. Kiến trúc `model.py` giống hệt (đã kiểm tra).
 3. **Viết `eval_driver.py`** (repo chưa có):
    - Chạy 1 worker không train, chọn action theo **argmax** thay vì `torch.multinomial` trong
@@ -301,7 +301,7 @@ paper.
 
 **Mục tiêu:** môi trường train phản ánh việc navigator có thể thất bại.
 
-> **Trạng thái 2026-11-17:** code xong + 5 unit test qua (commit `d2f5f85`):
+> **Trạng thái 2026-11-17:** code xong + 5 unit test qua:
 > `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests -q`. Hệ số trong `nav_outcome.DEFAULT_COEFFS`
 > là **giả định**; thay bằng `NAV_OUTCOME_JSON` sau Bước 3. Eval có outcome model:
 > `python eval_driver.py --nav-outcome default` (hoặc đường dẫn json).
@@ -355,7 +355,7 @@ paper.
 **Làm gì:** (không sửa `parameter.py`; cấu hình nằm ở `configs/finetune_navaware.json`)
 ```bash
 cd exploration
-mkdir -p model/finetune_navaware && cp model/ariadne_ros/checkpoint.pth model/finetune_navaware/
+mkdir -p model/finetune_navaware && cp model/pretrained/checkpoint.pth model/finetune_navaware/
 # results/outcome_model.json phải có từ bước 3
 EXPL_PARAMS=configs/finetune_navaware.json python driver.py
 ```
@@ -390,16 +390,16 @@ hơn ở tỉ lệ hoàn thành. Nếu không đạt:
 > `run.sh` tự gọi). `vm_isaac` đầy đủ được chép sang máy 5090 qua `./run.sh pack`.
 
 > **Trạng thái 2026-11-17:** code xong, test bằng stub (chưa chạy trong Isaac Sim).
-> - `vm_isaac/policies/platforms/go2/reasan/controllers/loco.py` → `Go2REASANLocoPolicy` (đã đăng ký
->   trong `policies/__init__.py`, profile `("go2", "reasan")`), config `configs/go2/reasan.yaml`,
->   ONNX `policies/assets/go2/reasan/checkpoints/loco_1.onnx` (= `logs/.../loco_1/exported`).
+> - `vm_isaac/policies/platforms/go2/navigation/controllers/loco.py` → `Go2NavigationLocoPolicy` (đã đăng ký
+>   trong `policies/__init__.py`, profile `("go2", "navigation")`), config `configs/go2/navigation.yaml`,
+>   ONNX `policies/assets/go2/navigation/checkpoints/loco_1.onnx` (= `logs/.../loco_1/exported`).
 > - Không dùng env.yaml của Isaac Lab: tự map khớp theo tên, PD **35 / 0.5**, effort 23.5, tư thế mặc
 >   định từ `UNITREE_GO2_CFG`; lệnh kẹp ±[2.5, 1.5, 3.0] như go2_nav_env; giữ tư thế 100 bước đầu.
 > - USD: `GO2_USD_PATH` > `vm_isaac/robots_usd/go2/go2.usd` > assets server
 >   (`.../Isaac/IsaacLab/Robots/Unitree/Go2/go2.usd`). Tìm articulation root tự động.
 > - Test `vm_isaac/tests/test_go2_loco.py`: map khớp, obs 45, làm mượt + hip×0.5, **ONNX qua controller
 >   = TorchScript `policy.pt` 20 bước liên tiếp (LSTM)**.
-> - Chạy: `python main.py --set active.family=go2 --set active.version=reasan --set scene.usd_path=...`
+> - Chạy: `python main.py --set active.family=go2 --set active.version=navigation --set scene.usd_path=...`
 >   rồi `ros2 topic pub -r 20 /cmd_vel ...` để thử.
 > - Lưu ý: loco_1 chỉ được train với vx ≥ 0 (lấy trị tuyệt đối) → lệnh lùi nằm ngoài phân phối.
 
@@ -410,8 +410,8 @@ hơn ở tỉ lệ hoàn thành. Nếu không đạt:
 1. **Robot USD:** dùng **đúng asset lúc train**, tức `UNITREE_GO2_CFG` của Isaac Lab (USD từ
    Nucleus). Tải về `robots_usd/go2/go2.usd` để chạy offline. **[cần kiểm tra]** đường dẫn trong
    `isaaclab_assets` của bản cài.
-2. **Controller** `policies/platforms/go2/reasan/controllers/loco.py`, class
-   `Go2REASANLocoPolicy(PolicyController)`. Lấy cấu trúc từ
+2. **Controller** `policies/platforms/go2/navigation/controllers/loco.py`, class
+   `Go2NavigationLocoPolicy(PolicyController)`. Lấy cấu trúc từ
    `policies/platforms/g1/dofs29_fixed_hand/controllers/flat_terrain.py`:
    - Nạp `navigation/logs/rsl_rl/go2_lidar/loco_1/exported/policy.onnx` bằng
      `policies/shared/onnx.load_onnx_session`.
@@ -422,14 +422,14 @@ hơn ở tỉ lệ hoàn thành. Nếu không đạt:
    - Đặt PD **stiffness 35, damping 0.5** (giá trị env thực sự dùng lúc train) và effort 23.5.
    - Đọc lệnh từ `transport.read_cmd_vel()` (topic `/cmd_vel`) và kẹp theo `loco_limits.yaml`.
 3. **Đăng ký:** trong `policies/__init__.py`, thêm vào `POLICY_CLASS_NAMES`,
-   `ALLOWED_POLICIES_PER_VERSION[("go2","reasan")]` và `_MODULE_FOR`.
-4. **Config** `configs/go2/reasan.yaml` (mẫu: `configs/g1/29dofs_fixed_hand.yaml`):
-   - `robot.policy_class: Go2REASANLocoPolicy`, `articulation_root/base_link: base`, vị trí ban đầu
+   `ALLOWED_POLICIES_PER_VERSION[("go2","navigation")]` và `_MODULE_FOR`.
+4. **Config** `configs/go2/navigation.yaml` (mẫu: `configs/g1/29dofs_fixed_hand.yaml`):
+   - `robot.policy_class: Go2NavigationLocoPolicy`, `articulation_root/base_link: base`, vị trí ban đầu
      z ≈ 0.4.
    - LiDAR: `prim_path: /World/Go2/base/mid360_link`, offset `(0.249, 0, 0.135)` như lúc train,
      `config: Mid360`.
    - IMU trên `base`.
-5. **Chạy:** `python main.py --set active.family=go2 --set active.version=reasan`. Lái bằng
+5. **Chạy:** `python main.py --set active.family=go2 --set active.version=navigation`. Lái bằng
    `teleop/keyboard_ctrl.py`.
 
 **Gate:** chạy lại bộ lệnh cố định của bước 2 *trong vm_isaac*. Sai số bám lệnh chênh với Isaac Lab
@@ -453,7 +453,7 @@ không quá khoảng 10%, và không ngã. Nếu lệch nhiều, kiểm tra theo
 >   giữa tia); **khung yaw-only** (bỏ roll/pitch qua TF odom←base) như `attach_yaw_only` lúc train.
 > - ONNX: `sim_reasan/checkpoints/go2/{nav_1,filter_1}.onnx` (bản export trong `logs/`; `filter_1.onnx`
 >   của bản phần cứng khác md5 — không dùng).
-> - Test `vm_isaac/tests/test_sim_reasan_go2.py`.
+> - Test `vm_isaac/tests/test_go2_navigation_rays.py`.
 
 **Mục tiêu:** chuỗi nav → filter chạy dưới dạng node ROS2, giống trên phần cứng.
 
@@ -512,7 +512,7 @@ vật cản, không ngã. Thử thêm vài goal 1–5 m.
      - cách nhau ≤ `0.8 × reliable_range`
      - và thêm một điểm cắt tại mỗi khúc quay > 60°
   3. Có thể tái dùng các hàm `_prune`, `_densify`, `_enforce_inflation`, `_ray_hits_obstacle` trong
-     `reference/cogniplan_go2_ros/rl_planner/rl_planner/path_interpolator.py`.
+     `reference/exploration_go2_ros/rl_planner/rl_planner/path_interpolator.py`.
 - **Chống giật:** ARiADNE replan 2.5 lần/s và waypoint có thể đổi liên tục.
   - Waypoint mới cách waypoint cũ < 2 m: giữ nguyên chuỗi sub-goal.
   - Ngược lại: tính lại, nhưng **không bỏ sub-goal đang đi nếu robot đã đi được hơn một nửa**.
@@ -551,7 +551,7 @@ khoảng cách; giả BLOCKED thì planner đổi waypoint.
 
 | # | Chạy |
 |---|---|
-| 1 | vm_isaac: `python main.py --set active.family=go2 --set active.version=reasan --set scene.usd_path=<scene>` |
+| 1 | vm_isaac: `python main.py --set active.family=go2 --set active.version=navigation --set scene.usd_path=<scene>` |
 | 2 | `vm_isaac/sim_reasan/run_nodes.sh --robot=go2` (rays, nav, filter) |
 | 3 | `ros2 launch rl_planner exploration.launch.py reliable_range:=<bước 3> cloud_topic:=/lidar/points` — gồm octomap, planner (tham số lúc train), splitter, monitor. Kiểm tra TF `map → odom → base → lidar_link` |
 | 4 | `ros2 bag record /way_point /navigation_goal /nav_outcome /waypoint_outcome /cmd_vel /odom /projected_map /runtime` |

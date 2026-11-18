@@ -11,9 +11,9 @@ SAVE_IMG_GAP = 100  # how many episodes before saving a gif
 
 # maps: list of (directory, downsample). Upstream dungeon maps need downsample 2 (0.2 -> 0.4 m);
 # CogniPlan maps are 250x250 at 0.4 m -> downsample 1. Never put maps_eval here (eval only).
-COGNIPLAN_MAPS = '../datasets/cogniplan_maps'
+EXPLORATION_MAPS = '../datasets/exploration_maps'
 MAP_DIRS = [('maps', 2)]
-EVAL_MAP_DIRS = [(f'{COGNIPLAN_MAPS}/maps_eval/{k}', 1) for k in ('room', 'tunnel', 'outdoor')]
+EVAL_MAP_DIRS = [(f'{EXPLORATION_MAPS}/maps_eval/{k}', 1) for k in ('room', 'tunnel', 'outdoor')]
 
 # navigator outcome model (step 5). False = upstream behaviour (teleport, navigation always succeeds)
 NAV_OUTCOME_MODEL = False

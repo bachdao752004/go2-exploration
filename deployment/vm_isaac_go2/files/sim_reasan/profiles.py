@@ -1,7 +1,7 @@
 """Per-robot settings for the sim_reasan nodes (select with --robot g1|go2).
 
 g1  : the original setup (pelvis frame, 6 rings -0.6..+0.4 m, vm_isaac G1 loco on /cmd_vel).
-go2 : project 1 -- REASAN go2_lidar loco_1/filter_1/nav_1 (vm_isaac Go2REASANLocoPolicy on /cmd_vel),
+go2 : project 1 -- REASAN go2_lidar loco_1/filter_1/nav_1 (vm_isaac Go2NavigationLocoPolicy on /cmd_vel),
       rays from the `base` frame, 3 rings 0.0/0.1/0.2 m, yaw-only ring frame like training.
 The proprio layouts (nav 11, filter 12) and the yaw-only goal frame are identical for both robots.
 """

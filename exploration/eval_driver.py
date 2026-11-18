@@ -2,7 +2,7 @@
 
 Same belief graph, sensor and action space (one hop to a neighbour node) for every method.
 
-    python eval_driver.py --ckpt model/ariadne_ros/checkpoint.pth            # 150 CogniPlan eval maps
+    python eval_driver.py --ckpt model/pretrained/checkpoint.pth            # 150 CogniPlan eval maps
     python eval_driver.py --n-maps 6 --workers 6 --out ../results/smoke   # quick check
 
 Outputs (in --out): <name>.csv (one row per map x method), <name>_summary.csv,
@@ -192,7 +192,7 @@ def plot_coverage(path, rows, curves, methods):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument('--ckpt', default='model/ariadne_ros/checkpoint.pth',
+    p.add_argument('--ckpt', default='model/pretrained/checkpoint.pth',
                    help="policy checkpoint; use 'none' to run only frontier baselines")
     p.add_argument('--maps', default='eval', choices=['eval', 'train'],
                    help='eval = parameter.EVAL_MAP_DIRS, train = parameter.MAP_DIRS')

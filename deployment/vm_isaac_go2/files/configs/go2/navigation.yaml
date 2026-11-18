@@ -1,5 +1,5 @@
 # Unitree Go2 + REASAN loco_1 (project 1). Run:
-#   python main.py --set active.family=go2 --set active.version=reasan \
+#   python main.py --set active.family=go2 --set active.version=navigation \
 #       --set scene.usd_path=<scene usd>
 # USD: GO2_USD_PATH env > robots_usd/go2/go2.usd > Isaac assets server (Isaac Lab go2.usd).
 
@@ -7,7 +7,7 @@ simulation:
   rendering_dt: 1/60   # physics 1/200 from _base; policy runs every 4 physics steps (50 Hz)
 
 robot:
-  policy_class: Go2REASANLocoPolicy
+  policy_class: Go2NavigationLocoPolicy
   prim_path: /World/Go2
   articulation_root: base
   base_link: base

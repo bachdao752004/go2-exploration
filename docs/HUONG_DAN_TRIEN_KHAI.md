@@ -386,7 +386,7 @@ hơn ở tỉ lệ hoàn thành. Nếu không đạt:
 ## Bước 7: Đưa Go2 vào vm_isaac (locomotion)
 
 > **Lưu ý repo:** `vm_isaac` là code nội bộ nên **không nằm trong git**. Phần Go2 mình thêm nằm ở
-> `deployment/vm_isaac_go2/` (file mới + `vm_isaac.patch`); `install.sh <vm_isaac>` cài vào (setup của
+> `deployment/sim/` (file mới + `vm_isaac.patch`); `install.sh <vm_isaac>` cài vào (setup của
 > `run.sh` tự gọi). `vm_isaac` đầy đủ được chép sang máy 5090 qua `./run.sh pack`.
 
 > **Trạng thái 2026-11-17:** code xong, test bằng stub (chưa chạy trong Isaac Sim).

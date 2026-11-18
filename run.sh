@@ -45,7 +45,7 @@ ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-0}"; export ROS_DOMAIN_ID
 
 EXPL="$ROOT/exploration"
 LAB="$ROOT/navigation"
-VM="${VM_ISAAC_DIR:-$ROOT/deployment/isaacsim/vm_isaac}"   # vm_isaac is NOT in git (internal); see deployment/vm_isaac_go2
+VM="${VM_ISAAC_DIR:-$ROOT/deployment/isaacsim/vm_isaac}"   # vm_isaac is NOT in git (internal); see deployment/sim
 WS="$ROOT/deployment/ros_ws"
 PLANNER_SRC="$ROOT/deployment/exploration_planner/src/rl_planner"
 RES="$ROOT/results"
@@ -94,7 +94,7 @@ stage_setup() {
         [[ -f "$f" ]] || { warn "missing $f"; missing=1; }
     done
     if [[ -d "$VM" ]]; then
-        "$ROOT/deployment/vm_isaac_go2/install.sh" "$VM"      # Go2 controller + sim_reasan go2 profile
+        "$ROOT/deployment/sim/install.sh" "$VM"      # Go2 controller + sim_reasan go2 profile
         [[ -d "$VM/scenes_usd" ]] || warn "missing $VM/scenes_usd (needed only for deploy)"
     else
         warn "no vm_isaac at $VM (set VM_ISAAC_DIR); needed only for deploy"
@@ -304,7 +304,7 @@ stage_test() {
     (cd "$ROOT/deployment/interface" && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 $py -m pytest -q -p no:cacheprovider test/test_interface_core.py)
     (cd "$PLANNER_SRC" && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 $py -m pytest -q -p no:cacheprovider test/test_blocked_mask.py)
     if [[ -d "$VM" ]]; then
-        "$ROOT/deployment/vm_isaac_go2/install.sh" "$VM" >/dev/null
+        "$ROOT/deployment/sim/install.sh" "$VM" >/dev/null
         (cd "$VM" && NAVIGATION_DIR="$LAB" PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 $py -m pytest -q -p no:cacheprovider \
             tests/test_go2_loco.py tests/test_go2_navigation_rays.py)
     else

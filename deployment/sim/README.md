@@ -1,4 +1,4 @@
-# vm_isaac_go2 — Go2 / REASAN additions for vm_isaac
+# sim — Go2 / REASAN additions for vm_isaac
 
 `vm_isaac` (the Isaac Sim 5.1 simulator framework) is internal and **not part of this repository**.
 This folder holds only what was added for the Unitree Go2, as an overlay:
@@ -13,6 +13,6 @@ This folder holds only what was added for the Unitree Go2, as an overlay:
 | `vm_isaac.patch` | small edits to existing vm_isaac files: controller registry, `--robot` option in sim_reasan |
 
 ```bash
-deployment/vm_isaac_go2/install.sh /path/to/vm_isaac      # idempotent; ./run.sh setup calls it
+deployment/sim/install.sh /path/to/vm_isaac      # idempotent; ./run.sh setup calls it
 cd /path/to/vm_isaac && python main.py --set active.family=go2 --set active.version=navigation
 ```

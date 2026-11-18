@@ -31,3 +31,6 @@ wandb/
 # local builds / transfer bundles
 deployment/ros_ws/
 *.tar
+
+# internal simulator, not published: copy it via ./run.sh pack (Go2 additions: deployment/vm_isaac_go2)
+deployment/isaacsim/

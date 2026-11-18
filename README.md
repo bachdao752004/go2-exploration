@@ -27,7 +27,7 @@ A Unitree Go2 explores unknown indoor spaces with three learned layers, simulati
 |---|---|
 | [`exploration/`](exploration/) | ARiADNE+ explorer: 2D simulator (`env.py`), navigator outcome model (`nav_outcome.py`), SAC training (`driver.py`, configs in `configs/`), evaluation vs frontier baselines (`eval_driver.py`, `baselines.py`), tests |
 | [`navigation/`](navigation/) | REASAN for Go2 on Isaac Lab 2.3.2: tasks/terrain (`go2_lidar/`), `rsl_rl/` fork, trained policies (`logs/rsl_rl/go2_lidar/{loco_1,filter_1,nav_1}`), measurement scripts (`scripts/loco_check.py`, `nav_eval.py`, `fit_outcome_model.py`) |
-| [`deployment/`](deployment/) | Running the full stack: `interface/` (ROS 2: splitter, monitor, run logger), `ros_planner/` (ARiADNE ROS 2 planner with navigator feedback, `exploration.launch.py`), `isaacsim/vm_isaac/` (Isaac Sim 5.1 with the Go2 controller and REASAN nodes) |
+| [`deployment/`](deployment/) | Running the full stack: `interface/` (ROS 2: splitter, monitor, run logger), `ros_planner/` (ARiADNE ROS 2 planner with navigator feedback, `exploration.launch.py`), `vm_isaac_go2/` (Go2 controller + REASAN nodes for the Isaac Sim framework vm_isaac, which is not included) |
 | [`datasets/`](datasets/) | CogniPlan 2D maps: `maps_train/` (6000) and held-out `maps_eval/` (150) |
 | [`docs/`](docs/) | Step-by-step guide (Vietnamese) [`HUONG_DAN_TRIEN_KHAI.md`](docs/HUONG_DAN_TRIEN_KHAI.md), draw.io diagrams, figures |
 | [`reference/`](reference/) | Earlier code kept for reference only (not used by the pipeline) |
@@ -36,7 +36,8 @@ A Unitree Go2 explores unknown indoor spaces with three learned layers, simulati
 ## Quick start
 
 Requirements: NVIDIA GPU, an Isaac Lab 2.3.2 conda env, an Isaac Sim 5.1 env, ROS 2 Humble with
-`ros-humble-octomap-server`, and the files git does not carry (trained checkpoints, Isaac scenes):
+`ros-humble-octomap-server`, the Isaac Sim framework `vm_isaac` (internal, not in this repo — see
+[`deployment/vm_isaac_go2`](deployment/vm_isaac_go2/)), and the files git does not carry (trained checkpoints):
 
 ```bash
 ./run.sh pack                    # on a machine that has them -> ../1_project_untracked.tar
@@ -95,5 +96,5 @@ The plain policy can oscillate between two nodes when the remaining frontiers ar
 | `exploration/` | [marmotlab/large-scale-DRL-exploration](https://github.com/marmotlab/large-scale-DRL-exploration) @ `94c7f375`; git tag `baseline-upstream` is the unmodified import (`git diff baseline-upstream -- exploration`) |
 | `navigation/` | REASAN Go2 training code, with Isaac Lab 2.3.2 fixes: TensorDict observations in `scripts/` and the `rsl_rl` runners, TensorBoard instead of wandb, `requires-python >= 3.10` |
 | `deployment/ros_planner/` | ARiADNE ROS 2 planner (humble) |
-| `deployment/isaacsim/vm_isaac/` | Isaac Sim 5.1 simulator framework; Go2 controller, config and `sim_reasan` Go2 profile added here |
+| `deployment/vm_isaac_go2/` | Go2 additions for the internal Isaac Sim framework `vm_isaac` (not included) |
 | `datasets/` | CogniPlan exploration dataset |

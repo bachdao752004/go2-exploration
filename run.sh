@@ -16,7 +16,7 @@
 #             original and fine-tuned checkpoints                     -> results/deploy/
 #   status    what is done / missing
 #   test      CPU unit tests (no Isaac)
-#   pack      tar the git-ignored files the GPU machine needs (checkpoints, scenes) for scp
+#   pack      tar what git does not carry (checkpoints, vm_isaac incl. scenes) for scp — private, never push
 #
 # Everything machine-specific is an environment variable (defaults below); put overrides in
 # ./run.env (sourced if present), e.g.  ISAACSIM_ENV=isaac_sim  DEPLOY_SCENE=...
@@ -45,7 +45,7 @@ ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-0}"; export ROS_DOMAIN_ID
 
 EXPL="$ROOT/exploration"
 LAB="$ROOT/navigation"
-VM="$ROOT/deployment/isaacsim/vm_isaac"
+VM="${VM_ISAAC_DIR:-$ROOT/deployment/isaacsim/vm_isaac}"   # vm_isaac is NOT in git (internal); see deployment/vm_isaac_go2
 WS="$ROOT/deployment/ros_ws"
 PLANNER_SRC="$ROOT/deployment/ros_planner/ARiADNE-ROS-Planner-humble/src/rl_planner"
 RES="$ROOT/results"
@@ -93,7 +93,12 @@ stage_setup() {
              "$PLANNER_SRC/rl_planner/model/checkpoint.pth"; do
         [[ -f "$f" ]] || { warn "missing $f"; missing=1; }
     done
-    [[ -d "$VM/scenes_usd" ]] || warn "missing $VM/scenes_usd (needed only for deploy)"
+    if [[ -d "$VM" ]]; then
+        "$ROOT/deployment/vm_isaac_go2/install.sh" "$VM"      # Go2 controller + sim_reasan go2 profile
+        [[ -d "$VM/scenes_usd" ]] || warn "missing $VM/scenes_usd (needed only for deploy)"
+    else
+        warn "no vm_isaac at $VM (set VM_ISAAC_DIR); needed only for deploy"
+    fi
     [[ $missing == 0 ]] || die "copy the missing files (on the source machine: ./run.sh pack, then scp + untar)"
     mkdir -p "$EXPL/model/ariadne_ros"
     [[ -f "$EXPL/model/ariadne_ros/checkpoint.pth" ]] || cp "$PLANNER_SRC/rl_planner/model/checkpoint.pth" "$EXPL/model/ariadne_ros/"
@@ -298,20 +303,25 @@ stage_test() {
     (cd "$LAB" && PYTHONPATH=go2_lidar PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 $py -m pytest -q -p no:cacheprovider tests)
     (cd "$ROOT/deployment/interface" && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 $py -m pytest -q -p no:cacheprovider test/test_interface_core.py)
     (cd "$PLANNER_SRC" && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 $py -m pytest -q -p no:cacheprovider test/test_blocked_mask.py)
-    (cd "$VM" && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 $py -m pytest -q -p no:cacheprovider tests)
+    if [[ -d "$VM" ]]; then
+        "$ROOT/deployment/vm_isaac_go2/install.sh" "$VM" >/dev/null
+        (cd "$VM" && NAVIGATION_DIR="$LAB" PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 $py -m pytest -q -p no:cacheprovider \
+            tests/test_go2_loco.py tests/test_sim_reasan_go2.py)
+    else
+        warn "skip vm_isaac tests: no vm_isaac at $VM"
+    fi
 }
 
 stage_pack() {
     local out="${1:-$ROOT/../1_project_untracked.tar}"
     say "packing git-ignored files the GPU machine needs -> $out"
-    (cd "$ROOT" && tar -cf "$out" \
+    (cd "$ROOT" && tar -cf "$out" --exclude='__pycache__' \
         navigation/logs/rsl_rl/go2_lidar/*/model_*.pt \
         navigation/logs/rsl_rl/go2_lidar/*/exported/policy.pt \
         deployment/ros_planner/ARiADNE-ROS-Planner-humble/src/rl_planner/rl_planner/model/checkpoint.pth \
         exploration/model/ariadne_ros/checkpoint.pth \
-        deployment/isaacsim/vm_isaac/scenes_usd \
-        results/explorer_baseline* \
-        $( [[ -d deployment/isaacsim/vm_isaac/robots_usd ]] && echo deployment/isaacsim/vm_isaac/robots_usd ) )
+        "$(realpath --relative-to="$ROOT" "$VM")" \
+        results/explorer_baseline* )
     ls -lh "$out"
     echo "on the GPU machine:  git clone <this repo> 1_project && cd 1_project && tar -xf 1_project_untracked.tar && ./run.sh"
 }

@@ -1,0 +1,32 @@
+# Unitree Go2 + REASAN loco_1 (project 1). Run:
+#   python main.py --set active.family=go2 --set active.version=reasan \
+#       --set scene.usd_path=<scene usd>
+# USD: GO2_USD_PATH env > robots_usd/go2/go2.usd > Isaac assets server (Isaac Lab go2.usd).
+
+simulation:
+  rendering_dt: 1/60   # physics 1/200 from _base; policy runs every 4 physics steps (50 Hz)
+
+robot:
+  policy_class: Go2REASANLocoPolicy
+  prim_path: /World/Go2
+  articulation_root: base
+  base_link: base
+  name: go2
+  position: [0.0, 0.0, 0.42]
+  orientation: [1.0, 0.0, 0.0, 0.0]
+
+sensors:
+  camera:
+    enabled: false
+    prim_path: /World/Go2/base
+    translation: [0.3, 0.0, 0.05]
+    orientation: [0, 0, 0]
+  lidar:
+    # Same mount as the Isaac Lab training raycaster (go2_nav_env_cfg.py: base + (0.249, 0, 0.135)).
+    prim_path: /World/Go2/base
+    position: [0.249, 0.0, 0.135]
+    orientation: [1.0, 0.0, 0.0, 0.0]  # w, x, y, z
+  imu:
+    prim_path: /World/Go2/base/imu
+    translation: [0.0, 0.0, 0.0]
+    orientation: [1.0, 0.0, 0.0, 0.0]

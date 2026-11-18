@@ -1,7 +1,7 @@
 """Frontier baselines on the SAME belief graph / sensor / action space as ARiADNE+.
 
 Every method returns one hop (a neighbour node of the current node), so the comparison isolates
-the waypoint choice. Ported from reference/thesis_eval/compare_drl_frontier.py (CogniPlan version).
+the waypoint choice. Ported from the earlier CogniPlan comparison script (compare_drl_frontier.py).
 """
 import heapq
 

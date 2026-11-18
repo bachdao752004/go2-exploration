@@ -30,7 +30,6 @@ A Unitree Go2 explores unknown indoor spaces with three learned layers, simulati
 | [`deployment/`](deployment/) | Running the full stack: `interface/` (ROS 2: splitter, monitor, run logger), `exploration_planner/` (ARiADNE ROS 2 planner with navigator feedback, `exploration.launch.py`), `sim/` (Go2 controller + REASAN nodes for the Isaac Sim framework vm_isaac, which is not included) |
 | [`datasets/`](datasets/) | 2D exploration maps (from the CogniPlan dataset): `maps_train/` (6000) and held-out `maps_eval/` (150) |
 | [`docs/`](docs/) | Step-by-step guide (Vietnamese) [`HUONG_DAN_TRIEN_KHAI.md`](docs/HUONG_DAN_TRIEN_KHAI.md), draw.io diagrams, figures |
-| [`reference/`](reference/) | Earlier code kept for reference only (not used by the pipeline) |
 | `run.sh` | One entry point for the whole pipeline |
 
 ## Quick start

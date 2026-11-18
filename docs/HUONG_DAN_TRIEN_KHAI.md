@@ -61,7 +61,7 @@ Bước 2–3 (GPU) và bước 4–5 (CPU) chạy song song được.
   **ghi đè thành stiffness = 35 × U(0.9, 1.1), damping = 0.5 × U(0.9, 1.1)**; motor là `RandomDCMotor`
   (effort 23.5, strength ×U(0.9, 1.1)). Node phần cứng dùng kp 32 / kd 1. **Trong sim dùng kp 35, kd 0.5.**
 - **Thứ tự khớp:** policy dùng thứ tự của Isaac Lab (`FL_hip, FR_hip, RL_hip, RR_hip, …thigh…, …calf…`;
-  xem `sim_joint_names` trong `reference/navigation_go2_hardware/deployment/reasan/locomotion_node.cpp`).
+  xem `sim_joint_names` trong `locomotion_node.cpp` trong code phần cứng của REASAN (`REASAN/deployment/reasan/`)).
   Isaac Sim có thể xếp DOF khác, nên **luôn map theo tên khớp**.
 - Giới hạn lệnh lúc train: |vx| ≤ 2.5, |vy| ≤ 1.5, |wz| ≤ 3.0 (sẽ đo lại ở bước 2).
 
@@ -285,7 +285,7 @@ Viết `navigation/go2_lidar/go2_lidar/terrain/occupancy_terrain.py`:
 4. **Baseline cùng đồ thị, cùng cảm biến:**
    - *nearest frontier*: node hàng xóm nằm trên đường A* tới node có utility > 0 gần nhất.
    - *utility*: chọn theo `utility − λ·khoảng cách`.
-   - Port từ `reference/thesis_eval/compare_drl_frontier.py`, đổi import CogniPlan sang module của
+   - Port từ script `compare_drl_frontier.py` thời CogniPlan, đổi import CogniPlan sang module của
      repo này.
 5. **Chỉ số:** đường cong độ phủ theo quãng đường, quãng đường để đạt 90% / 99% độ phủ, tỉ lệ hoàn
    thành trong 128 bước.
@@ -512,7 +512,7 @@ vật cản, không ngã. Thử thêm vài goal 1–5 m.
      - cách nhau ≤ `0.8 × reliable_range`
      - và thêm một điểm cắt tại mỗi khúc quay > 60°
   3. Có thể tái dùng các hàm `_prune`, `_densify`, `_enforce_inflation`, `_ray_hits_obstacle` trong
-     `reference/exploration_go2_ros/rl_planner/rl_planner/path_interpolator.py`.
+     `path_interpolator.py` của pipeline CogniPlan_humble cũ.
 - **Chống giật:** ARiADNE replan 2.5 lần/s và waypoint có thể đổi liên tục.
   - Waypoint mới cách waypoint cũ < 2 m: giữ nguyên chuỗi sub-goal.
   - Ngược lại: tính lại, nhưng **không bỏ sub-goal đang đi nếu robot đã đi được hơn một nửa**.

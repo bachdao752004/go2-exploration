@@ -15,7 +15,6 @@ log/
 *.usda
 *.usdc
 *.usdz
-deployment/isaacsim/vm_isaac/scenes_usd/
 navigation/logs/**/events.out.*
 navigation/logs/**/*.pt
 
@@ -33,4 +32,4 @@ deployment/ros_ws/
 *.tar
 
 # internal simulator, not published: copy it via ./run.sh pack (Go2 additions: deployment/sim)
-deployment/isaacsim/
+deployment/sim/isaac_sim/

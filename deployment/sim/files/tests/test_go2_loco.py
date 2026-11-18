@@ -1,6 +1,6 @@
 """Go2NavigationLocoPolicy without Isaac Sim: isaacsim modules are stubbed, the ONNX path is real.
 
-    cd deployment/isaacsim/vm_isaac && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests -q
+    cd deployment/sim/isaac_sim && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests -q
 Checks: name-based joint mapping, 45-d observation layout/scales, action smoothing + hip scaling,
 LSTM state threading (ONNX via the controller == exported TorchScript policy.pt step by step).
 """

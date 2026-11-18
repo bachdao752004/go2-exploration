@@ -45,7 +45,7 @@ ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-0}"; export ROS_DOMAIN_ID
 
 EXPL="$ROOT/exploration"
 LAB="$ROOT/navigation"
-VM="${VM_ISAAC_DIR:-$ROOT/deployment/isaacsim/vm_isaac}"   # vm_isaac is NOT in git (internal); see deployment/sim
+VM="${SIM_DIR:-$ROOT/deployment/sim/isaac_sim}"   # Isaac Sim framework vm_isaac: NOT in git (internal); see deployment/sim
 WS="$ROOT/deployment/ros_ws"
 PLANNER_SRC="$ROOT/deployment/exploration_planner/src/rl_planner"
 RES="$ROOT/results"
@@ -97,7 +97,7 @@ stage_setup() {
         "$ROOT/deployment/sim/install.sh" "$VM"      # Go2 controller + sim_reasan go2 profile
         [[ -d "$VM/scenes_usd" ]] || warn "missing $VM/scenes_usd (needed only for deploy)"
     else
-        warn "no vm_isaac at $VM (set VM_ISAAC_DIR); needed only for deploy"
+        warn "no vm_isaac at $VM (set SIM_DIR); needed only for deploy"
     fi
     [[ $missing == 0 ]] || die "copy the missing files (on the source machine: ./run.sh pack, then scp + untar)"
     mkdir -p "$EXPL/model/pretrained"

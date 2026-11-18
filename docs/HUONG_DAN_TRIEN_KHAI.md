@@ -405,7 +405,7 @@ hơn ở tỉ lệ hoàn thành. Nếu không đạt:
 
 **Mục tiêu:** Go2 đi đúng lệnh `/cmd_vel` trong Isaac Sim, giống trong Isaac Lab.
 
-**Làm gì** trong `deployment/isaacsim/vm_isaac/`:
+**Làm gì** trong `deployment/sim/isaac_sim/` (vm_isaac):
 
 1. **Robot USD:** dùng **đúng asset lúc train**, tức `UNITREE_GO2_CFG` của Isaac Lab (USD từ
    Nucleus). Tải về `robots_usd/go2/go2.usd` để chạy offline. **[cần kiểm tra]** đường dẫn trong

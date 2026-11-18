@@ -1,106 +1,99 @@
-# Project 1: Go2 large-scale RL exploration
+# Go2 large-scale RL exploration
 
-Three RL layers on a Unitree Go2, simulation first. **No map prediction** (CogniPlan's GAN is
-not used):
+A Unitree Go2 explores unknown indoor spaces with three learned layers, simulation first:
 
 ```
-ARiADNE+ explorer (graph attention + SAC, large-scale)      exploration/
-   │  waypoint (sparse graph, up to ~12 m)
-   ▼
-sub-goal splitter (A* on the inflated occupancy grid, spacing ≤ 0.8·reliable range)   deployment/interface/
-   │  /navigation_goal               ▲ /nav_outcome → /waypoint_outcome (reached/blocked/timeout/fell)
-   ▼                                 │
-REASAN nav → REASAN safety filter → REASAN loco (Go2)      navigation/
+ exploration/                 deployment/interface/                 navigation/
+┌──────────────────┐  /way_point  ┌──────────────────┐ /navigation_goal ┌─────────────────────────┐
+│ ARiADNE+ explorer│ ───────────▶ │ sub-goal splitter│ ───────────────▶ │ REASAN nav → safety     │
+│ graph attention  │              │ A* on occupancy  │                  │ filter → locomotion     │──▶ Go2
+│ + SAC            │ ◀─────────── │ outcome monitor  │ ◀─────────────── │ (Isaac Lab RL policies) │
+└──────────────────┘ /waypoint_   └──────────────────┘   /nav_outcome   └─────────────────────────┘
+   masks failed edges, outcome      reached / blocked / timeout / fell
+   replans immediately
 ```
 
-Full milestone plan: `../READMEforME/embodied-ai-4-projects-plan.md`, section "Project 1".
+- **Global (exploration):** [ARiADNE+](https://github.com/marmotlab/large-scale-DRL-exploration)
+  picks the next waypoint on a sparse graph of the known map. It is fine-tuned in a 2D simulator
+  where navigation can **fail**, with failure probabilities measured from the real navigator.
+- **Interface:** the waypoint (up to ~12 m) is cut into sub-goals the navigator can reliably reach;
+  failures are reported back so the explorer masks that edge and replans.
+- **Local (navigation):** REASAN Go2 policies trained in Isaac Lab —
+  ray-based navigation, a learned safety filter and locomotion.
 
-## Layout
+## Repository layout
 
-| Folder | What | Source (copied 2026-11-15; originals untouched) |
-|---|---|---|
-| `exploration/` | **Explorer training (2D, CPU+GPU).** ARiADNE ground-truth-critic re-implementation: `driver.py` trains, `parameter.py` holds the settings, `maps/` has the dungeon training maps. | `git clone github.com/marmotlab/exploration` @ `94c7f375` |
-| `datasets/cogniplan_maps/` | Extra 2D layouts: `maps_train/{room,tunnel,outdoor}` (2000 each) and `maps_eval/` (50 each). These are the held-out evaluation maps. | `nav_expl/CogniPlan_exploration/dataset` (inpainting sets not copied) |
-| `navigation/` | **Locomotion, safety filter and navigation training on Isaac Lab** (REASAN, Go2): `go2_lidar/` tasks and terrain, `rsl_rl/` (REASAN fork), `ray_predictor/`, `scripts/` (train/play for loco, filter, nav), and `logs/rsl_rl/go2_lidar/{loco_1,filter_1,nav_1}` (trained checkpoints and ONNX). | upstream `local_planner/REASAN` @ `655bf4f`, plus Isaac Lab 2.3.2 fixes (below) |
-| `deployment/isaacsim/vm_isaac/` | **Isaac Sim 5.1 deployment framework**: `main.py`, `sim/`, `interfaces/` (ROS2 OmniGraph), `configs/`, `policies/` (controller registry), `sensors/` (Mid360 RTX extension), `scenes_usd/` (empty, basic, vmo_6th_floor, studio_36th_floor, theater_stage), `sim_reasan/` (REASAN-as-ROS2-nodes, **currently G1-specific**: template for Go2). | `local_planner/vm_isaac` @ `665daf4` (main) plus local uncommitted edits. `robots_usd/` and the G1 `sim_reasan/checkpoints/` are not copied. |
-| `deployment/ros_planner/ARiADNE-ROS-Planner-humble/` | **Runtime explorer as a ROS2 node** (no predictor, 4-d node features, `model/checkpoint.pth`). Publishes `/way_point`, reads `/state_estimation` and the Octomap. | `nav_expl/ref/ARiADNE-ROS-Planner-humble` @ `c41b4c9` |
-| `deployment/reference/cogniplan_go2_ros/` | Your thesis Go2 ROS pipeline, kept **as reference for wiring**: `rl_planner/` (path_finder, **path_interpolator**, traversability_node, eval_exploration/eval_metrics, `launch/go2_pipeline.launch.py`), `waypoint_follower/`, `GO2_INTERFACE.md`, run notes. The CogniPlan GAN models were not copied, so it does not run as-is. | `nav_expl/CogniPlan_humble` @ `fb2d7c7` plus uncommitted edits |
-| `deployment/reference/reasan_go2_hardware/` | REASAN's real-robot C++ nodes (loco, filter, nav, ray estimation, odom) and ONNX models. These are what `sim_reasan` mirrors. | `local_planner/REASAN/deployment` |
-| `tools/thesis_eval/` | Your DRL-vs-frontier comparison scripts. They import CogniPlan modules; superseded by `exploration/baselines.py` + `eval_driver.py`. | `nav_expl/CogniPlan_exploration` (they were untracked there) |
-
-## Patches applied to `navigation/` (Isaac Lab 2.3.2 compatibility)
-
-Taken from `REASAN_humanoid` branch `g1-reasan-only` (`510353c`), Go2-relevant files only:
-- `scripts/{train,play}_{loco,filter,nav}.py`: the observation API now returns a TensorDict
-  (`get_observations()["policy"]`), and the wandb argument is removed.
-- `rsl_rl/rsl_rl/runners/on_policy_runner{,_loco}.py`: TensorDict observations, algorithm kwargs
-  filtered with `inspect`, TensorBoard instead of wandb.
-- `go2_lidar/pyproject.toml`: `requires-python >= 3.10`, so Python 3.11 works.
-- **Not** applied: `rsl_rl/modules/__init__.py`. In REASAN_humanoid it aliases
-  `ActorCriticRecurrentRay` to the G1 network, which would break Go2.
-
-## Run on the GPU machine (one command)
-
-```bash
-# on this machine: pack what git does not carry (checkpoints, scenes, step-4 results)
-./run.sh pack                          # -> ../1_project_untracked.tar
-# copy: either scp the whole 1_project folder, or git clone + the tar
-scp -r 1_project  user@gpu:~/          #  or: git clone ... && scp ../1_project_untracked.tar ...
-
-# on the GPU machine
-cd 1_project
-tar -xf ../1_project_untracked.tar     # only if you cloned with git
-cp run.env.example run.env             # adjust env names / paths if they differ
-./run.sh                               # setup → loco → nav → fit → finetune → eval2d → deploy
-./run.sh status                        # what is done
-```
-
-`./run.sh` skips stages whose outputs already exist (re-run one with `FORCE=1 ./run.sh <stage>`),
-so it can be restarted after an interruption. It stops on purpose when the navigator gate fails
-(P(reached) < 0.9 at 3–5 m → nav_1 needs indoor fine-tuning first; override with
-`IGNORE_NAV_GATE=1`). Logs: `results/logs/`. Outputs:
-
-| Stage | Output |
+| Folder | Contents |
 |---|---|
-| `setup` | conda env `env_p1`, ROS deps, `deployment/ros_ws` (colcon) |
-| `loco` (step 2) | `results/loco_limits.yaml`, `loco_check.csv` |
-| `nav` / `fit` (step 3) | `results/nav_runs.csv`, `outcome_model.json` (+ `reliable_range`), `outcome_fit.png` |
-| `finetune` (step 6) | `exploration/model/finetune_navaware/checkpoint.pth`, tensorboard in `train/` |
-| `eval2d` (step 6) | `results/navaware_{original,finetuned}*.csv` + printed comparison |
-| `deploy` (steps 10–11) | `results/deploy/{original,finetuned}_{timeline.csv,summary.json}` |
+| [`exploration/`](exploration/) | ARiADNE+ explorer: 2D simulator (`env.py`), navigator outcome model (`nav_outcome.py`), SAC training (`driver.py`, configs in `configs/`), evaluation vs frontier baselines (`eval_driver.py`, `baselines.py`), tests |
+| [`navigation/`](navigation/) | REASAN for Go2 on Isaac Lab 2.3.2: tasks/terrain (`go2_lidar/`), `rsl_rl/` fork, trained policies (`logs/rsl_rl/go2_lidar/{loco_1,filter_1,nav_1}`), measurement scripts (`scripts/loco_check.py`, `nav_eval.py`, `fit_outcome_model.py`) |
+| [`deployment/`](deployment/) | Running the full stack: `interface/` (ROS 2: splitter, monitor, run logger), `ros_planner/` (ARiADNE ROS 2 planner with navigator feedback, `exploration.launch.py`), `isaacsim/vm_isaac/` (Isaac Sim 5.1 with the Go2 controller and REASAN nodes) |
+| [`datasets/`](datasets/) | CogniPlan 2D maps: `maps_train/` (6000) and held-out `maps_eval/` (150) |
+| [`docs/`](docs/) | Step-by-step guide (Vietnamese) [`HUONG_DAN_TRIEN_KHAI.md`](docs/HUONG_DAN_TRIEN_KHAI.md), draw.io diagrams, figures |
+| [`reference/`](reference/) | Earlier code kept for reference only (not used by the pipeline) |
+| `run.sh` | One entry point for the whole pipeline |
 
-Requirements on the GPU machine: Isaac Lab 2.3.2 conda env (cloned into `env_p1`), Isaac Sim 5.1
-env for `vm_isaac` (default name `env_reasan`), ROS 2 Humble + `ros-humble-octomap-server`, and a
-Go2 USD (Isaac assets server, or `GO2_USD_PATH`). See `run.env.example`.
+## Quick start
 
-CPU-only checks (no Isaac): `./run.sh test` (29 unit tests).
-
-## Environment (manual)
-
-Use a **separate conda env** (e.g. `env_p1`, cloned from `isaac_lab`), because this `rsl_rl`
-fork and Project 2's G1 fork share a package name. `./run.sh setup` does this:
+Requirements: NVIDIA GPU, an Isaac Lab 2.3.2 conda env, an Isaac Sim 5.1 env, ROS 2 Humble with
+`ros-humble-octomap-server`, and the files git does not carry (trained checkpoints, Isaac scenes):
 
 ```bash
-conda create -n env_p1 --clone isaac_lab
-conda activate env_p1
-cd navigation
-pip install -e rsl_rl -e go2_lidar -e ray_predictor
-pip install tensorboard "ray[default]" scikit-image matplotlib imageio scipy onnx onnxruntime
+./run.sh pack                    # on a machine that has them -> ../1_project_untracked.tar
+tar -xf 1_project_untracked.tar  # on the GPU machine, inside the clone
 ```
 
-Explorer fine-tuning: `cd exploration && EXPL_PARAMS=configs/finetune_navaware.json
-python driver.py` (parameters are overridden through `EXPL_PARAMS`, which also reaches Ray workers).
+Then:
 
-## Status (2026-11-18)
+```bash
+cp run.env.example run.env       # conda env names, paths, scene, durations
+./run.sh                         # setup → loco → nav → fit → finetune → eval2d → deploy
+./run.sh status                  # what is done
+./run.sh <stage>                 # one stage; FORCE=1 to redo it
+./run.sh test                    # CPU unit tests, no Isaac needed
+```
 
-Done and tested on CPU: steps 4, 5, 9 (closed loop with `deployment/interface/test/fake_world.py`),
-code for steps 2, 3, 6, 7, 8, 10, 11. Written but **not yet run in Isaac**: `loco_check.py`,
-`nav_eval.py`, Go2 controller in vm_isaac, `sim_reasan --robot=go2`, the deploy stage.
-Step-by-step guide with results so far: `docs/HUONG_DAN_TRIEN_KHAI.md`.
+| Stage | What | Output (`results/`) |
+|---|---|---|
+| `setup` | conda env `env_p1`, Python/ROS deps, colcon build | `deployment/ros_ws/` |
+| `loco` | how well loco_1 tracks velocity commands | `loco_limits.yaml` |
+| `nav` | nav_1 driving to thousands of goals on walls built from CogniPlan maps | `nav_runs.csv` |
+| `fit` | outcome model P(reached \| length, clearance, turn) and the reliable range; **stops if the navigator is not reliable at 3–5 m** | `outcome_model.json`, `outcome_fit.png` |
+| `finetune` | ARiADNE+ SAC fine-tune with the outcome model (8000 episodes) | `exploration/model/finetune_navaware/` |
+| `eval2d` | original vs fine-tuned vs frontier baselines, 150 eval maps | `navaware_*_summary.csv` |
+| `deploy` | Go2 in Isaac Sim explores a floor with each explorer checkpoint | `deploy/*_summary.json` |
 
-## Git
-Own local repo (branch `main`). `exploration/` (upstream repo `exploration`) was imported at upstream commit
-94c7f375 (marmotlab); the original upstream `.git` is kept at
-`../_archive_upstream_git/large-scale-DRL-exploration.git`. Tag `baseline-upstream` = unmodified
-ARiADNE+ code — diff against it to see all P1 changes. Heavy assets (USD scenes, *.pt/*.pth) are
-gitignored; see `.gitignore`.
+Stages whose outputs exist are skipped, so `./run.sh` can be restarted. Logs go to `results/logs/`.
+
+## Results so far
+
+2D exploration on the 150 held-out CogniPlan maps, ideal navigation (every waypoint is reached):
+
+| Waypoint choice | Completed | Travel (m) | to 90 % coverage (m) | to 99 % (m) |
+|---|---|---|---|---|
+| ARiADNE+ (argmax) | 97.3 % | 362 | 260 | 308 |
+| **ARiADNE+ + loop guard** | 100 % | **322** | 261 | 310 |
+| nearest frontier | 100 % | 358 | 271 | 330 |
+| utility frontier | 100 % | 352 | **245** | **305** |
+
+![coverage vs distance](docs/figures/explorer_baseline_coverage.png)
+
+The plain policy can oscillate between two nodes when the remaining frontiers are beyond its
+~40 m view; a loop guard (as in the ARiADNE ROS planner) fixes it, so it is enabled at deployment.
+
+## Status
+
+- Done and tested on CPU: 2D baseline, outcome-model environment, interface (closed loop against a
+  fake 2D world: `deployment/interface/test/fake_world.py`), fine-tuning pipeline.
+- Written, **not yet run in Isaac**: loco/nav measurements, the Go2 controller in `vm_isaac`,
+  `sim_reasan --robot=go2`, the deploy stage.
+
+## Provenance
+
+| Folder | Source |
+|---|---|
+| `exploration/` | [marmotlab/large-scale-DRL-exploration](https://github.com/marmotlab/large-scale-DRL-exploration) @ `94c7f375`; git tag `baseline-upstream` is the unmodified import (`git diff baseline-upstream -- exploration`) |
+| `navigation/` | REASAN Go2 training code, with Isaac Lab 2.3.2 fixes: TensorDict observations in `scripts/` and the `rsl_rl` runners, TensorBoard instead of wandb, `requires-python >= 3.10` |
+| `deployment/ros_planner/` | ARiADNE ROS 2 planner (humble) |
+| `deployment/isaacsim/vm_isaac/` | Isaac Sim 5.1 simulator framework; Go2 controller, config and `sim_reasan` Go2 profile added here |
+| `datasets/` | CogniPlan exploration dataset |

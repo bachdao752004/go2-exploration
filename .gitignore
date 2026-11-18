@@ -27,3 +27,7 @@ exploration/gifs/
 runs/
 wandb/
 /run.env
+
+# local builds / transfer bundles
+deployment/ros_ws/
+*.tar

@@ -16,13 +16,13 @@ log/
 *.usdc
 *.usdz
 deployment/isaacsim/vm_isaac/scenes_usd/
-isaaclab_training/logs/**/events.out.*
-isaaclab_training/logs/**/*.pt
+navigation/logs/**/events.out.*
+navigation/logs/**/*.pt
 
 # Training / eval outputs
-large-scale-DRL-exploration/model/
-large-scale-DRL-exploration/train/
-large-scale-DRL-exploration/gifs/
+exploration/model/
+exploration/train/
+exploration/gifs/
 /results/
 runs/
 wandb/

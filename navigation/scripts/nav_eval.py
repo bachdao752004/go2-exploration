@@ -6,7 +6,7 @@ Each env repeatedly: spawn at a sampled start (random yaw), drive to the paired 
     timeout   t > T_max = 3 * d_path / 1.0 m/s + 5 s
     collision undesired body contact (thigh/calf/hip/base/head) -- terminates, as in training
     fell      base contact or tilt (projected gravity z > -0.75)
-and appends one row to the CSV. Run from 1_project/isaaclab_training:
+and appends one row to the CSV. Run from 1_project/navigation:
 
     python scripts/nav_eval.py --load_run nav_1 --num_envs 256 --n_runs 6000 --headless
 

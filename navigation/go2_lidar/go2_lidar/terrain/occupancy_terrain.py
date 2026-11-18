@@ -10,7 +10,7 @@ Pipeline (all in metres, crop-local frame: origin = crop corner, x = column, y =
 The Isaac side (scripts/nav_eval.py) turns boxes into 1 m tall meshes and uses the pairs as
 spawn/goal flat patches. Only maps_eval is used here (never maps_train -> no leak into step 6).
 
-Feature definitions match large-scale-DRL-exploration/nav_outcome.py:
+Feature definitions match exploration/nav_outcome.py:
     d_path        A* path length on the inflated grid (m)
     min_clearance min distance-to-obstacle along the A* path (m)
     los           straight start-goal line is collision free on the inflated grid (= a 2D graph hop)

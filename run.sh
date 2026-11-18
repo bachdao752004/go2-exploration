@@ -43,8 +43,8 @@ DEPLOY_VARIANTS="${DEPLOY_VARIANTS:-original finetuned}"
 DEPLOY_BAG="${DEPLOY_BAG:-0}"
 ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-0}"; export ROS_DOMAIN_ID
 
-EXPL="$ROOT/large-scale-DRL-exploration"
-LAB="$ROOT/isaaclab_training"
+EXPL="$ROOT/exploration"
+LAB="$ROOT/navigation"
 VM="$ROOT/deployment/isaacsim/vm_isaac"
 WS="$ROOT/deployment/ros_ws"
 PLANNER_SRC="$ROOT/deployment/ros_planner/ARiADNE-ROS-Planner-humble/src/rl_planner"
@@ -305,10 +305,10 @@ stage_pack() {
     local out="${1:-$ROOT/../1_project_untracked.tar}"
     say "packing git-ignored files the GPU machine needs -> $out"
     (cd "$ROOT" && tar -cf "$out" \
-        isaaclab_training/logs/rsl_rl/go2_lidar/*/model_*.pt \
-        isaaclab_training/logs/rsl_rl/go2_lidar/*/exported/policy.pt \
+        navigation/logs/rsl_rl/go2_lidar/*/model_*.pt \
+        navigation/logs/rsl_rl/go2_lidar/*/exported/policy.pt \
         deployment/ros_planner/ARiADNE-ROS-Planner-humble/src/rl_planner/rl_planner/model/checkpoint.pth \
-        large-scale-DRL-exploration/model/ariadne_ros/checkpoint.pth \
+        exploration/model/ariadne_ros/checkpoint.pth \
         deployment/isaacsim/vm_isaac/scenes_usd \
         results/explorer_baseline* \
         $( [[ -d deployment/isaacsim/vm_isaac/robots_usd ]] && echo deployment/isaacsim/vm_isaac/robots_usd ) )

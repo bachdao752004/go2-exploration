@@ -3,7 +3,7 @@
     python scripts/fit_outcome_model.py ../results/nav_runs.csv [--all-pairs] [--out-dir ../results]
 
 Writes:
-    outcome_model.json   coefficients in the format of large-scale-DRL-exploration/nav_outcome.py
+    outcome_model.json   coefficients in the format of exploration/nav_outcome.py
                          (NAV_OUTCOME_JSON), plus '_meta' (reliable_range, ranges, fit stats)
     outcome_fit.png      P(reached) vs distance (data + fit), outcome breakdown, time fit
     outcome_bins.csv     per 1 m band: n, P(reached) with Wilson 95% interval, outcome counts
@@ -122,7 +122,7 @@ def plot(path, data, mask, rows, model):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    sys_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "large-scale-DRL-exploration")
+    sys_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "exploration")
     import sys
     sys.path.insert(0, sys_path)
     from nav_outcome import NavOutcomeModel

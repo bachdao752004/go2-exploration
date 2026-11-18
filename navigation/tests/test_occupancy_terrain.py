@@ -1,6 +1,6 @@
 """CPU tests for go2_lidar/terrain/occupancy_terrain.py (no Isaac needed).
 
-    cd isaaclab_training && PYTHONPATH=go2_lidar PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests -q
+    cd navigation && PYTHONPATH=go2_lidar PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests -q
 """
 import glob
 import os

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ARiADNE+ explorer + interface (sub-goal splitter, outcome monitor) for the Go2 / REASAN stack.
 
-Planner parameters MATCH THE TRAINING REPO (large-scale-DRL-exploration/parameter.py), because the
+Planner parameters MATCH THE TRAINING REPO (exploration/parameter.py), because the
 checkpoint is evaluated / fine-tuned there:
     NODE_RESOLUTION 4.0, SENSOR_RANGE 16, UTILITY_RANGE 0.8*16, FRONTIER_CELL_SIZE 2*0.4,
     utility normalised by SENSOR_RANGE*3.14//FRONTIER_CELL_SIZE, MIN_UTILITY 2, map 0.4 m.

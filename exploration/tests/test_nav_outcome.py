@@ -1,6 +1,6 @@
 """Step 5 gate tests (CPU, no GPU needed).
 
-    cd large-scale-DRL-exploration && python -m pytest tests -q
+    cd exploration && python -m pytest tests -q
 
 1. p = 1 everywhere -> identical trajectory, rewards and observations to the upstream teleport env.
 2. p = 0 -> robot stays on its node, failed_calls counts, the blocked edge is masked in BOTH the

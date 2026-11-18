@@ -115,7 +115,7 @@ Bước 2–3 (GPU) và bước 4–5 (CPU) chạy song song được.
 
 **Làm gì:**
 1. Biến `1_project/` thành một git repo. **[ĐÃ XONG 2026-11-17: commit `281a3ae`, tag `baseline-upstream`]**
-   - `.git` upstream của `large-scale-DRL-exploration/` đã chuyển sang
+   - `.git` upstream của `exploration/` đã chuyển sang
      `local_planner/_archive_upstream_git/` (không xóa); commit `94c7f375` ghi trong README.
    - `.gitignore` bỏ: scene USD, `*.pt`, `*.pth`, `*.h5`, `model/`, `train/`, `gifs/`, `results/`.
      File `.onnx` và config trong `logs/` vẫn được track (nhỏ). Checkpoint `.pt/.pth` copy sang
@@ -125,7 +125,7 @@ Bước 2–3 (GPU) và bước 4–5 (CPU) chạy song song được.
    ```bash
    conda create -n env_p1 --clone isaac_lab
    conda activate env_p1
-   cd 1_project/isaaclab_training
+   cd 1_project/navigation
    pip install -e rsl_rl -e go2_lidar -e ray_predictor
    ```
    Dùng env riêng vì `rsl_rl` của Project 2 (bản G1) cùng tên package; cài chung sẽ ghi đè nhau.
@@ -133,14 +133,14 @@ Bước 2–3 (GPU) và bước 4–5 (CPU) chạy song song được.
    thể dùng chung `env_p1`.
 
 **Gate:** `python -c "import rsl_rl, go2_lidar; print(rsl_rl.__file__)"` trỏ vào
-`1_project/isaaclab_training/rsl_rl`.
+`1_project/navigation/rsl_rl`.
 
 ---
 
 ## Bước 1: Smoke test REASAN Go2 (Isaac Lab)
 
 ```bash
-cd 1_project/isaaclab_training
+cd 1_project/navigation
 python scripts/play_loco.py   --load_run loco_1
 python scripts/play_filter.py --load_run filter_1 --with_dyn_obst --confirm
 python scripts/play_nav.py    --load_run nav_1   --with_dyn_obst --confirm
@@ -159,11 +159,11 @@ nằm trong `scripts/` và `rsl_rl/runners/`; xem `1_project/README.md` mục "P
 **Mục tiêu:** biết loco *thực sự* bám lệnh tới đâu, để đặt giới hạn cho nav và splitter.
 
 > **Trạng thái 2026-11-17:** script đã viết, **chưa chạy** (cần 5090):
-> `cd isaaclab_training && python scripts/loco_check.py --load_run loco_1 --num_envs 64 --headless`
+> `cd navigation && python scripts/loco_check.py --load_run loco_1 --num_envs 64 --headless`
 > → `results/loco_check.csv`, `results/loco_limits.yaml`. Giữa các lệnh có 2 s lệnh 0 để ổn định;
 > tắt push và lực ngoài.
 
-**Làm gì:** viết `isaaclab_training/scripts/loco_check.py` (dựa trên `play_loco.py`).
+**Làm gì:** viết `navigation/scripts/loco_check.py` (dựa trên `play_loco.py`).
 - Tắt việc lấy mẫu lệnh ngẫu nhiên: ghi đè `_reset_commands`, hoặc đặt khoảng resample rất lớn rồi
   gán `_cmd_lin_vel` / `_cmd_ang_vel` trực tiếp.
 - Bộ lệnh, mỗi lệnh giữ 5 s, 64 env, địa hình phẳng và gồ ghề nhẹ:
@@ -208,7 +208,7 @@ stop_distance_from_1.5: 0.4
 > - Chạy lần đầu nên thử `--num_envs 16 --n_runs 50` (không `--headless`) để xem tường và robot.
 
 ### 3a. Bản đồ trong nhà cho Isaac Lab
-Viết `isaaclab_training/go2_lidar/go2_lidar/terrain/occupancy_terrain.py`:
+Viết `navigation/go2_lidar/go2_lidar/terrain/occupancy_terrain.py`:
 - Đầu vào: PNG CogniPlan (`datasets/cogniplan_maps/maps_eval/room|tunnel|outdoor`, 250×250, ô 0.4 m).
   Chỉ dùng tập eval, **không dùng tập train**, để không rò dữ liệu sang bước 6.
 - Cắt các vùng khoảng **25×25 m** có nhiều vùng trống.
@@ -251,7 +251,7 @@ Viết `isaaclab_training/go2_lidar/go2_lidar/terrain/occupancy_terrain.py`:
 **Mục tiêu:** có số liệu "trước" để so.
 
 > **Trạng thái 2026-11-17:** code xong (commit `5ff7772`). Chạy:
-> `cd large-scale-DRL-exploration && python eval_driver.py` (env `ros2-torch`, CPU, ~2–3 h cho 150 map × 5 cách).
+> `cd exploration && python eval_driver.py` (env `ros2-torch`, CPU, ~2–3 h cho 150 map × 5 cách).
 > Các cách: `drl` (argmax), `drl_sample`, `drl_guard` (argmax + chống lặp như `AVOID_OSCILLATION` của
 > ROS planner), `nearest`, `utility`. Phát hiện: argmax có thể kẹt vòng A-B-A-B khi frontier còn lại ở
 > xa hơn ~40 m (ngoài `UPDATING_MAP_SIZE/2`), ví dụ `tunnel_1` → dùng `drl_guard` làm số chính.
@@ -269,7 +269,7 @@ Viết `isaaclab_training/go2_lidar/go2_lidar/terrain/occupancy_terrain.py`:
 > ARiADNE+ có chống lặp đi ít hơn nearest ~10%. Utility tới 90% nhanh hơn — mốc cần vượt sau
 > fine-tune. File: `results/explorer_baseline*.csv`, `results/explorer_baseline_coverage.png`.
 
-**Làm gì** trong `large-scale-DRL-exploration/`:
+**Làm gì** trong `exploration/`:
 1. **Đọc bản đồ** (`env.py: import_ground_truth`): hiện chỉ đọc thư mục `maps` và luôn
    `block_reduce(…, 2)`.
    - Thêm tham số danh sách thư mục.
@@ -354,7 +354,7 @@ paper.
 
 **Làm gì:** (không sửa `parameter.py`; cấu hình nằm ở `configs/finetune_navaware.json`)
 ```bash
-cd large-scale-DRL-exploration
+cd exploration
 mkdir -p model/finetune_navaware && cp model/ariadne_ros/checkpoint.pth model/finetune_navaware/
 # results/outcome_model.json phải có từ bước 3
 EXPL_PARAMS=configs/finetune_navaware.json python driver.py
@@ -409,7 +409,7 @@ hơn ở tỉ lệ hoàn thành. Nếu không đạt:
 2. **Controller** `policies/platforms/go2/reasan/controllers/loco.py`, class
    `Go2REASANLocoPolicy(PolicyController)`. Lấy cấu trúc từ
    `policies/platforms/g1/dofs29_fixed_hand/controllers/flat_terrain.py`:
-   - Nạp `isaaclab_training/logs/rsl_rl/go2_lidar/loco_1/exported/policy.onnx` bằng
+   - Nạp `navigation/logs/rsl_rl/go2_lidar/loco_1/exported/policy.onnx` bằng
      `policies/shared/onnx.load_onnx_session`.
    - Giữ `h, c` (1×1×256), reset về 0 khi `initialize()` hoặc sau Stop→Play.
    - Mỗi 4 bước physics (50 Hz): dựng observation 45 chiều đúng như "Thông số tham chiếu", chạy

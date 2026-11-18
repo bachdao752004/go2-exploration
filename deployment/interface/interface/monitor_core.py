@@ -4,7 +4,7 @@ Per sub-goal: ACTIVE -> REACHED   distance < reach_dist
                     -> BLOCKED   best distance did not improve by progress_eps for blocked_window s
                     -> TIMEOUT   t > timeout_factor * d0 / v_nom + timeout_margin
                     -> FELL      base tilted (projected gravity z > -fell_gravity_z)
-Same definitions as isaaclab_training/scripts/nav_eval.py, so the measured outcome model and the
+Same definitions as navigation/scripts/nav_eval.py, so the measured outcome model and the
 deployed monitor agree.
 """
 from __future__ import annotations

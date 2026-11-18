@@ -5,7 +5,7 @@ All envs receive the same scripted command sequence (each held SEG_S seconds). P
     time until the main axis first reaches 90 % of the command
     stop distance (segment 'stop_from_1.5': distance travelled after the command drops to 0)
     falls (base contact / tilt -> the env resets; that env is marked fallen for the segment)
-Run from 1_project/isaaclab_training:
+Run from 1_project/navigation:
 
     python scripts/loco_check.py --load_run loco_1 --num_envs 64 --headless
 

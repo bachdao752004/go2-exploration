@@ -35,7 +35,17 @@ DEFAULT_COEFFS = {
 
 
 class NavOutcomeModel:
-    def __init__(self, coeffs=None):
+    def __init__(self, coeffs=None, extrapolate=None):
+        """extrapolate: False -> clamp d and clearance to the ranges the model was fitted on
+        (coeffs['_meta']['feature_ranges'], written by fit_outcome_model.py) before predicting;
+        True -> use the logistic formula as is outside those ranges. None -> parameter.NAV_OUTCOME_EXTRAPOLATE.
+        Clamping matters: the step-3 runs have min_clearance >= 0.6 m, while ~24% of 2D graph hops have
+        less, and extrapolating the fit there produced most of the simulated navigation failures."""
+        if extrapolate is None:
+            from parameter import NAV_OUTCOME_EXTRAPOLATE
+            extrapolate = NAV_OUTCOME_EXTRAPOLATE
+        self.extrapolate = extrapolate
+        self.ranges = ((coeffs or {}).get('_meta') or {}).get('feature_ranges') or {}
         self.c = dict(DEFAULT_COEFFS)
         if coeffs:
             coeffs = {k: v for k, v in coeffs.items() if not k.startswith('_')}  # '_meta' etc. = info only
@@ -50,6 +60,11 @@ class NavOutcomeModel:
 
     def p_reached(self, d, clearance, turn):
         c = self.c
+        if not self.extrapolate:
+            if 'd_path' in self.ranges:
+                d = float(np.clip(d, *self.ranges['d_path']))
+            if 'min_clearance' in self.ranges:
+                clearance = float(np.clip(clearance, *self.ranges['min_clearance']))
         logit = (c['b0'] + c['b_dist'] * d + c['b_clear'] * min(clearance, c['clear_cap'])
                  + c['b_turn'] * abs(turn))
         p = 1.0 / (1.0 + np.exp(-logit))

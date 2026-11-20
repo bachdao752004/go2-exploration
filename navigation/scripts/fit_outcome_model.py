@@ -72,7 +72,21 @@ def fit(data, clear_cap=1.5, use_all=False):
     turn = np.radians(np.abs(data["init_turn_deg"][m]))
     y = (data["outcome"][m] == "reached").astype(float)
     X = np.stack([np.ones_like(d), d, clr, turn], 1)
-    w, nll = fit_logistic(X, y)
+    # Physically plausible signs: longer hops and sharper turns cannot raise P(reached), more
+    # clearance cannot lower it. With ~15 failures in ~5.7k runs an unconstrained fit can flip a
+    # sign (b_dist > 0 was seen), which the 2D explorer would then exploit. Drop any feature whose
+    # weight has the wrong sign and refit, until all signs are consistent.
+    signs = np.array([0, -1, +1, -1])  # bias, d, clearance, turn
+    active = np.ones(4, bool)
+    while True:
+        w_act, nll = fit_logistic(X[:, active], y)
+        w = np.zeros(4)
+        w[active] = w_act
+        bad = active & (signs != 0) & (w * signs < 0)
+        if not bad.any():
+            break
+        active &= ~bad
+    dropped = [n for n, a in zip(("b0", "b_dist", "b_clear", "b_turn"), active) if not a]
 
     # time model on reached runs: t = t0 + d / v + turn / w  (non-negative coefficients)
     r = y > 0.5
@@ -92,7 +106,8 @@ def fit(data, clear_cap=1.5, use_all=False):
                                 "min_clearance": [float(data["min_clearance"][m].min()),
                                                   float(data["min_clearance"][m].max())],
                                 "turn_rad": [float(turn.min()), float(turn.max())]},
-             "pairs": "all" if use_all else "line_of_sight"}
+             "pairs": "all" if use_all else "line_of_sight",
+             "dropped_wrong_sign": dropped}
     return model, stats, m
 
 

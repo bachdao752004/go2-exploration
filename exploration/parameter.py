@@ -20,6 +20,7 @@ NAV_OUTCOME_MODEL = False
 NAV_OUTCOME_JSON = None  # path to fitted coefficients (step 3); None = placeholder nav_outcome.DEFAULT_COEFFS
 BLOCKED_TTL = 10         # steps a blocked edge stays masked
 FAIL_PENALTY = 0.5       # reward penalty per blocked navigation call
+NAV_OUTCOME_EXTRAPOLATE = False  # False: clamp hop features to the fitted ranges (_meta.feature_ranges)
 
 # map and planning resolution
 CELL_SIZE = 0.4  # meter, your map resolution

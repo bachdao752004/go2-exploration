@@ -111,3 +111,32 @@ def test_outcome_model_monotone():
     assert m.p_reached(4, 1.0, 0) > m.p_reached(4, 0.2, 0)       # narrower -> riskier
     assert m.p_reached(4, 1.0, 0) > m.p_reached(4, 1.0, np.pi)   # sharp turn -> riskier
     assert m.travel_time(8, 0) > m.travel_time(4, 0)
+
+
+def test_clamps_to_fitted_ranges():
+    """Outside _meta.feature_ranges the model is evaluated at the range edge unless extrapolate=True."""
+    coeffs = {'b0': 0.0, 'b_dist': 0.0, 'b_clear': 5.0, 'clear_cap': 1.5, 'b_turn': 0.0,
+              '_meta': {'feature_ranges': {'d_path': [1.0, 10.0], 'min_clearance': [0.6, 8.0]}}}
+    clamped = NavOutcomeModel(coeffs, extrapolate=False)
+    raw = NavOutcomeModel(coeffs, extrapolate=True)
+    assert clamped.p_reached(4.0, 0.2, 0.0) == pytest.approx(clamped.p_reached(4.0, 0.6, 0.0))
+    assert raw.p_reached(4.0, 0.2, 0.0) < raw.p_reached(4.0, 0.6, 0.0)
+    assert NavOutcomeModel().p_reached(4.0, 0.2, 0.0) < NavOutcomeModel().p_reached(4.0, 0.6, 0.0)  # no _meta
+
+
+def test_fit_drops_wrong_sign_features():
+    """A distance effect with the wrong sign (P(reached) rising with d) is dropped, not kept."""
+    sys.path.insert(0, os.path.join(REPO, '..', 'navigation', 'scripts'))
+    from fit_outcome_model import fit
+    rng = np.random.default_rng(0)
+    n = 4000
+    d = rng.uniform(1, 10, n)
+    clr = rng.uniform(0.6, 3.0, n)
+    turn_deg = rng.uniform(0, 180, n)
+    logit = -1.0 + 0.4 * d + 2.0 * np.minimum(clr, 1.5)  # wrong-sign distance effect
+    reached = rng.uniform(size=n) < 1 / (1 + np.exp(-logit))
+    data = {'d_path': d, 'min_clearance': clr, 'init_turn_deg': turn_deg, 'los': np.ones(n),
+            'outcome': np.where(reached, 'reached', 'blocked'), 't_elapsed': 1 + d / 0.8}
+    model, stats, _ = fit(data)
+    assert model['b_dist'] == 0.0 and 'b_dist' in stats['dropped_wrong_sign']
+    assert model['b_clear'] > 0 and model['b_turn'] <= 0

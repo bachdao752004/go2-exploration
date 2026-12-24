@@ -201,6 +201,7 @@ trap 'exit 143' TERM
 
 # ----------------------------------------------------------------------------------- stages
 stage_setup() {
+    "$EXPL/download_maps.sh"      # 2D maps (benchmark, fine-tune, nav measurements); skipped when present
     say "checking files that git does not carry"
     local missing=0
     for f in "$LAB"/logs/rsl_rl/go2_lidar/{loco_1/model_9998.pt,filter_1/model_19998.pt,nav_1/model_9999.pt} \
@@ -730,6 +731,7 @@ stage_status() {
 }
 
 stage_test() {
+    "$EXPL/download_maps.sh"
     local py="${TEST_PY:-python}"
     say "unit tests (CPU)"
     (cd "$EXPL" && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 $py -m pytest -q -p no:cacheprovider tests)

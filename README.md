@@ -100,10 +100,9 @@ Used in 4 of the 48 runs. The rules and their reasons: [`deployment/gazebo`](dep
 
 | Folder | Contents |
 |---|---|
-| [`exploration/`](exploration/) | ARiADNE+ explorer: 2D simulator (`env.py`), navigator outcome model (`nav_outcome.py`), SAC training (`driver.py`, configs in `configs/`), evaluation vs frontier baselines (`eval_driver.py`, `baselines.py`), tests |
+| [`exploration/`](exploration/) | ARiADNE+ explorer: 2D simulator (`env.py`), navigator outcome model (`nav_outcome.py`), SAC training (`driver.py`, configs in `configs/`), evaluation vs frontier baselines (`eval_driver.py`, `baselines.py`), `download_maps.sh` (the 2D maps, not in git: 6000 training, 150 held out), tests |
 | [`navigation/`](navigation/) | REASAN for Go2 on Isaac Lab 2.3.2: tasks/terrain (`go2_lidar/`), `rsl_rl/` fork, trained policies (`logs/rsl_rl/go2_lidar/{loco_1,filter_1,nav_1}`), measurement scripts (`scripts/loco_check.py`, `nav_eval.py`, `fit_outcome_model.py`) |
 | [`deployment/`](deployment/) | Running the full stack: `interface/` (ROS 2: splitter, monitor, run logger), `exploration_planner/` (ARiADNE ROS 2 planner with navigator feedback, `exploration.launch.py`), `gazebo/` (the closed loop in Gazebo: worlds, ground truth, recorders, campaigns), `sim/` (Go2 controller + REASAN nodes for the Isaac Sim framework vm_isaac, which is not included) |
-| [`datasets/`](datasets/) | 2D exploration maps (from the CogniPlan dataset): `maps_train/` (6000) and held-out `maps_eval/` (150) |
 | [`docs/`](docs/) | Step-by-step guide (Vietnamese) [`HUONG_DAN_TRIEN_KHAI.md`](docs/HUONG_DAN_TRIEN_KHAI.md), draw.io diagrams, figures |
 | `run.sh` | One entry point for the whole pipeline |
 
@@ -236,4 +235,4 @@ the original, so the original is the one deployed. The refitted model and its co
 | `deployment/exploration_planner/` | [ARiADNE ROS 2 planner](https://github.com/marmotlab/ARiADNE-ROS-Planner) (humble) |
 | `deployment/gazebo/rl_sar/` | patches and worlds for [rl_sar](https://github.com/fan-ziqi/rl_sar); the worlds are cut from the CMU [autonomous exploration environment](https://github.com/HongbiaoZ/autonomous_exploration_development_environment) |
 | `deployment/sim/` | Go2 additions for the internal Isaac Sim framework `vm_isaac` (not included) |
-| `datasets/` | CogniPlan exploration dataset |
+| 2D maps (`exploration/download_maps.sh`) | [CogniPlan](https://github.com/marmotlab/CogniPlan) exploration dataset |

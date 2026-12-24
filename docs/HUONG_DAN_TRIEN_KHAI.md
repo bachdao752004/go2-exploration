@@ -215,6 +215,7 @@ stop_distance_from_1.5: 0.4
 ### 3a. Bản đồ trong nhà cho Isaac Lab
 Viết `navigation/go2_lidar/go2_lidar/terrain/occupancy_terrain.py`:
 - Đầu vào: PNG CogniPlan (`datasets/exploration_maps/maps_eval/room|tunnel|outdoor`, 250×250, ô 0.4 m).
+  Bản đồ không nằm trong git; tải bằng `exploration/download_maps.sh` (`./run.sh setup` tự gọi).
   Chỉ dùng tập eval, **không dùng tập train**, để không rò dữ liệu sang bước 6.
 - Cắt các vùng khoảng **25×25 m** có nhiều vùng trống.
 - Mỗi ô vật cản dựng thành hộp cao 1.0 m (gộp các ô liền nhau thành ít mesh cho nhanh).

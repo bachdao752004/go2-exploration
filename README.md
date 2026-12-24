@@ -1,25 +1,100 @@
 # Go2 large-scale RL exploration
 
-A Unitree Go2 explores unknown indoor spaces with three learned layers, simulation first:
+A Unitree Go2 explores unknown indoor, garage, forest and tunnel maps with three learned layers. The full
+stack runs closed-loop in Gazebo, without a GPU: 48 runs, all reaching 95 % of the reachable map
+([results](#gazebo-closed-loop)).
 
+![indoor full map, spawn 2, 25x](docs/figures/gazebo_indoor_fullmap.gif)
+
+```mermaid
+flowchart TB
+    subgraph GZ["Gazebo Classic + rl_sar"]
+        ROBOT["Unitree Go2<br/>16-beam LiDAR, ground-truth odometry"]
+        LOCO["<b>loco_1</b> (RL)<br/>velocity command to joint targets"]
+        LOCO --> ROBOT
+    end
+
+    subgraph PERC["Perception"]
+        RELAY["cloud_relay<br/>drops hits on the robot's body"]
+        OCTO["OctoMap<br/>2-D occupancy map"]
+        RAYS["ray estimation<br/>nearby obstacles"]
+        RELAY -- "/lidar/points" --> OCTO
+        RELAY -- "/lidar/points" --> RAYS
+    end
+
+    subgraph GLOB["Global: where to explore next"]
+        GRAPH["exploration graph<br/>nodes, frontiers, blocked edges"]
+        POLICY["<b>ARiADNE+</b> (RL)<br/>graph attention policy"]
+        FALL["frontier fallback<br/>only when the policy is stuck"]
+        GRAPH --> POLICY
+        GRAPH -. "stuck" .-> FALL
+    end
+
+    subgraph IFACE["Interface"]
+        SPLIT["sub-goal splitter<br/>A* cut, or waypoint as is (direct mode)"]
+        MON["outcome monitor<br/>reached / blocked / timeout / fell"]
+    end
+
+    subgraph LOCAL["Local: how to get there"]
+        NAV["<b>REASAN nav</b> (RL)<br/>goal to velocity"]
+        FILTER["<b>REASAN filter</b> (RL)<br/>collision avoidance"]
+        GATE["cmd_gate<br/>zero until ready, clamp"]
+        NAV -- "/navigation_vel_cmd" --> FILTER
+        FILTER -- "/cmd_vel" --> GATE
+    end
+
+    ROBOT -- "/velodyne_points" --> RELAY
+    OCTO -- "/projected_map" --> GRAPH
+    POLICY -- "/way_point" --> SPLIT
+    FALL -. "/way_point" .-> SPLIT
+    SPLIT -- "/navigation_goal" --> NAV
+    SPLIT -- "/navigation_goal" --> MON
+    RAYS -- "/estimated_rays" --> NAV
+    RAYS -- "/estimated_rays" --> FILTER
+    GATE -- "/cmd_vel_loco" --> LOCO
+    MON -- "/nav_outcome" --> SPLIT
+    SPLIT -- "/waypoint_outcome" --> GRAPH
+
+    classDef rl fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
+    classDef fb fill:#fef3c7,stroke:#b45309,color:#0f172a
+    class LOCO,POLICY,NAV,FILTER rl
+    class FALL fb
 ```
- exploration/                 deployment/interface/                 navigation/
-┌──────────────────┐  /way_point  ┌──────────────────┐ /navigation_goal ┌─────────────────────────┐
-│ ARiADNE+ explorer│ ───────────▶ │ sub-goal splitter│ ───────────────▶ │ REASAN nav → safety     │
-│ graph attention  │              │ A* on occupancy  │                  │ filter → locomotion     │──▶ Go2
-│ + SAC            │ ◀─────────── │ outcome monitor  │ ◀─────────────── │ (Isaac Lab RL policies) │
-└──────────────────┘ /waypoint_   └──────────────────┘   /nav_outcome   └─────────────────────────┘
-   masks failed edges, outcome      reached / blocked / timeout / fell
-   replans immediately
-```
+
+Blue: learned policies. Yellow: the fallback. The explorer, navigator and monitor also read the robot's pose from
+`/odom` (not drawn).
 
 - **Global (exploration):** [ARiADNE+](https://github.com/marmotlab/large-scale-DRL-exploration)
-  picks the next waypoint on a sparse graph of the known map. It is fine-tuned in a 2D simulator
-  where navigation can **fail**, with failure probabilities measured from the real navigator.
+  picks the next waypoint on a sparse graph of the known map. It can be fine-tuned in a 2D simulator
+  where navigation can **fail**, with failure probabilities measured from the trained navigator. The Gazebo
+  runs use the original checkpoint, because the fine-tuned one was worse in 2D.
 - **Interface:** the waypoint (up to ~12 m) is cut into sub-goals the navigator can reliably reach;
-  failures are reported back so the explorer masks that edge and replans.
+  failures are reported back so the explorer masks that edge and replans. The Gazebo runs below use the
+  direct mode (`GZ_DIRECT_NAV=1`): waypoints go to the navigator as they are, without the A* cut.
 - **Local (navigation):** REASAN Go2 policies trained in Isaac Lab —
   ray-based navigation, a learned safety filter and locomotion.
+
+## When the policy gets stuck
+
+ARiADNE+ chooses every waypoint as long as the map keeps growing. The fallback steps in only in two cases: no graph
+node sees a frontier any more, or the known area has stopped growing. It drives to the nearest reachable frontier
+and hands control back.
+
+```mermaid
+flowchart TD
+    A[planning step] --> B{"does any graph node<br/>see a frontier?"}
+    B -- "no, even at threshold 0" --> F
+    B -- yes --> C{"known area grew by less than 1 %<br/>over the last 300 s?"}
+    C -- no --> P[policy picks the next waypoint]
+    C -- "yes: stalled" --> F{"reachable frontier left<br/>on the map?"}
+    F -- "yes: nearest by path length" --> T["drive there in waypoints<br/>of at most 3.2 m"]
+    F -- "no, stalled" --> P
+    F -- "no, nothing in sight" --> D[Exploration Completed]
+    T -- "reached, blocked, timeout or<br/>60 s without progress" --> G["do not choose<br/>this frontier again"] --> A
+    T -- "robot fell or planning error" --> A
+```
+
+Used in 4 of the 48 runs. The rules and their reasons: [`deployment/gazebo`](deployment/gazebo/#explorer-safeguards).
 
 ## Repository layout
 
@@ -27,12 +102,28 @@ A Unitree Go2 explores unknown indoor spaces with three learned layers, simulati
 |---|---|
 | [`exploration/`](exploration/) | ARiADNE+ explorer: 2D simulator (`env.py`), navigator outcome model (`nav_outcome.py`), SAC training (`driver.py`, configs in `configs/`), evaluation vs frontier baselines (`eval_driver.py`, `baselines.py`), tests |
 | [`navigation/`](navigation/) | REASAN for Go2 on Isaac Lab 2.3.2: tasks/terrain (`go2_lidar/`), `rsl_rl/` fork, trained policies (`logs/rsl_rl/go2_lidar/{loco_1,filter_1,nav_1}`), measurement scripts (`scripts/loco_check.py`, `nav_eval.py`, `fit_outcome_model.py`) |
-| [`deployment/`](deployment/) | Running the full stack: `interface/` (ROS 2: splitter, monitor, run logger), `exploration_planner/` (ARiADNE ROS 2 planner with navigator feedback, `exploration.launch.py`), `sim/` (Go2 controller + REASAN nodes for the Isaac Sim framework vm_isaac, which is not included) |
+| [`deployment/`](deployment/) | Running the full stack: `interface/` (ROS 2: splitter, monitor, run logger), `exploration_planner/` (ARiADNE ROS 2 planner with navigator feedback, `exploration.launch.py`), `gazebo/` (the closed loop in Gazebo: worlds, ground truth, recorders, campaigns), `sim/` (Go2 controller + REASAN nodes for the Isaac Sim framework vm_isaac, which is not included) |
 | [`datasets/`](datasets/) | 2D exploration maps (from the CogniPlan dataset): `maps_train/` (6000) and held-out `maps_eval/` (150) |
 | [`docs/`](docs/) | Step-by-step guide (Vietnamese) [`HUONG_DAN_TRIEN_KHAI.md`](docs/HUONG_DAN_TRIEN_KHAI.md), draw.io diagrams, figures |
 | `run.sh` | One entry point for the whole pipeline |
 
-## Quick start
+## Quick start: Gazebo (no GPU)
+
+Requirements: Ubuntu 22.04, ROS 2 Humble with `ros-humble-octomap-server`, Gazebo Classic, a built
+[rl_sar](https://github.com/fan-ziqi/rl_sar), the built CMU
+[autonomous exploration environment](https://github.com/HongbiaoZ/autonomous_exploration_development_environment),
+and a conda env with torch for the planner. Two things are not in git: the trained checkpoints and the
+`sim_reasan` ROS nodes that run the REASAN policies (internal, see [`deployment/sim`](deployment/sim/)).
+**Without them the Gazebo loop does not start.**
+
+```bash
+cp run.env.example run.env                                   # RL_SAR_DIR, CMU_ENV_DIR, ROS_CONDA_ENV
+GZ_WORLD=indoor_bounded.world GZ_SPAWN="-0.07 45.82 0.51" ./run.sh gazebo    # one run
+```
+
+All 48 runs, the command, the outputs and the videos: [`deployment/gazebo`](deployment/gazebo/).
+
+## Quick start: training and Isaac pipeline
 
 Requirements: NVIDIA GPU, an Isaac Lab 2.3.2 conda env, an Isaac Sim 5.1 env, ROS 2 Humble with
 `ros-humble-octomap-server`, the Isaac Sim framework `vm_isaac` (internal, not in this repo — see
@@ -65,7 +156,50 @@ cp run.env.example run.env       # conda env names, paths, scene, durations
 
 Stages whose outputs exist are skipped, so `./run.sh` can be restarted. Logs go to `results/logs/`.
 
-## Results so far
+## Results
+
+### Gazebo, closed loop
+
+ARiADNE+ (original checkpoint) + REASAN nav, filter and loco_1, in 16 worlds: three bounded regions and the
+full map of each scene, three spawns each (far end / opposite end / middle, one rule for all worlds). A run
+stops at an explored rate (ER) of 0.95 against the ground-truth free space, or after 3600 s of simulated
+exploration. One configuration for all worlds. All 48 runs reached 0.95.
+
+| Scene | Region | Time to ER 0.95, spawn 1 / 2 / 3 (s, sim) | Mean travel (m) |
+|---|---|---|---|
+| Garage | bounded | 79 / 126 / 110 | 183 |
+| | bounded2 | 75 / 125 / 117 | 184 |
+| | bounded3 | 104 / 152 / 156 | 244 |
+| | **full map** | 255 / 359 / 326 | 545 |
+| Forest | bounded | 204 / 181 / 204 | 340 |
+| | bounded2 | 254 / 224 / 203 | 390 |
+| | bounded3 | 262 / 229 / 238 | 420 |
+| | **full map** | 694 / 682 / 776 | 1244 |
+| Indoor | bounded | 111 / 112 / 116 | 219 |
+| | bounded2 | 218 / 356 / 357 | 584 |
+| | bounded3 | 92 / 129 / 112 | 201 |
+| | **full map** | 971 / 468 / **3439** | 3079 |
+| Tunnel | bounded | 495 / 667 / 662 | 1150 |
+| | bounded2 | 413 / 462 / 571 | 908 |
+| | bounded3 | 751 / 726 / 542 | 1297 |
+| | **full map** | 2394 / 2675 / 2200 | 4645 |
+
+![full maps at the end of a run](docs/figures/gazebo_fullmaps.png)
+
+How to read these numbers:
+
+- **No baseline yet.** Only ARiADNE+ has run in Gazebo, so the table shows that the stack works, not that the
+  learned explorer beats a frontier method. That comparison exists only in 2D (below).
+- **4 of the 48 runs needed the frontier fallback**, which takes over when the policy is stuck: indoor full map
+  spawns 1 and 3, indoor bounded3 spawn 1, tunnel full map spawn 2. In indoor full map spawn 3 the policy stalled
+  at ER 0.80 and the fallback opened the last wing, so its 3439 s mostly reflects the 300 s stall window.
+- **5 runs had one fall each.** In three the robot was set upright in place and went on (`GZ_FALL_RECOVERY`); the
+  other two ended, at their target, before the recovery.
+- Localization is ground truth, and there is one run per spawn.
+- Indoor full map spawn 3 was rerun after two fixes (a planner crash; the fallback giving up on frontiers
+  during a fall). The other 47 runs predate them.
+
+### 2D explorer benchmark
 
 2D exploration on the 150 held-out exploration maps, ideal navigation (every waypoint is reached):
 
@@ -81,12 +215,17 @@ Stages whose outputs exist are skipped, so `./run.sh` can be restarted. Logs go 
 The plain policy can oscillate between two nodes when the remaining frontiers are beyond its
 ~40 m view; a loop guard (as in the ARiADNE ROS planner) fixes it, so it is enabled at deployment.
 
+With the navigator outcome model in the loop, the first fine-tuned checkpoint travels **343 m** against 325 m for
+the original, so the original is the one deployed. The refitted model and its config
+(`exploration/configs/finetune_navaware_v2.json`) have not been trained yet.
+
 ## Status
 
-- Done and tested on CPU: 2D baseline, outcome-model environment, interface (closed loop against a
-  fake 2D world: `deployment/interface/test/fake_world.py`), fine-tuning pipeline.
-- Written, **not yet run in Isaac**: loco/nav measurements, the Go2 controller in `vm_isaac`,
-  `sim_reasan --robot=go2`, the deploy stage.
+- **Done:** the closed loop in Gazebo (48 runs), the 2D baselines, loco/nav measurements in Isaac Lab (6000
+  navigation runs, 98.9 % reached), the outcome model and a first fine-tune.
+- **Next:** the utility-frontier explorer in the same Gazebo stack, spawns and settings.
+- **Future work:** the closed loop in Isaac Sim (the code in `deployment/sim/` and the `deploy` stage is written
+  but has not been run), then the real robot.
 
 ## Provenance
 
@@ -94,6 +233,7 @@ The plain policy can oscillate between two nodes when the remaining frontiers ar
 |---|---|
 | `exploration/` | [marmotlab/large-scale-DRL-exploration](https://github.com/marmotlab/large-scale-DRL-exploration) @ `94c7f375`; git tag `baseline-upstream` is the unmodified import (`git diff baseline-upstream -- exploration`) |
 | `navigation/` | REASAN Go2 training code, with Isaac Lab 2.3.2 fixes: TensorDict observations in `scripts/` and the `rsl_rl` runners, TensorBoard instead of wandb, `requires-python >= 3.10` |
-| `deployment/exploration_planner/` | ARiADNE ROS 2 planner (humble) |
+| `deployment/exploration_planner/` | [ARiADNE ROS 2 planner](https://github.com/marmotlab/ARiADNE-ROS-Planner) (humble) |
+| `deployment/gazebo/rl_sar/` | patches and worlds for [rl_sar](https://github.com/fan-ziqi/rl_sar); the worlds are cut from the CMU [autonomous exploration environment](https://github.com/HongbiaoZ/autonomous_exploration_development_environment) |
 | `deployment/sim/` | Go2 additions for the internal Isaac Sim framework `vm_isaac` (not included) |
 | `datasets/` | CogniPlan exploration dataset |

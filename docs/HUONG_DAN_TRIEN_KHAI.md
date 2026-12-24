@@ -4,6 +4,10 @@ Hệ thống: **ARiADNE+ (global) → Sub-goal Splitter → REASAN nav (local) �
 REASAN loco → Go2**, chạy trong Isaac Sim. Sơ đồ: `docs/diagrams.drawio` (trang 1: block diagram,
 trang 2: workflow).
 
+> **Trạng thái (12/2026):** vòng kín chạy trong **Gazebo** (bước 12), đủ 48 run, tất cả đạt ER 0.95; kết quả ở
+> `README.md`. Phần Isaac Sim (bước 7, 8, 10, 11) đã viết code nhưng **chưa chạy**, để làm hướng phát triển tiếp.
+> Việc kế tiếp: chạy baseline utility frontier trong cùng stack Gazebo.
+
 > **Chạy trên máy 5090: một lệnh `./run.sh`** (ở gốc `1_project/`). Script làm lần lượt
 > setup → bước 2 → bước 3 → fine-tune (bước 6) → eval 2D → deploy (bước 10–11), bỏ qua bước đã có
 > kết quả, dừng lại nếu gate của navigator (bước 3) trượt. Xem `README.md` mục "Run on the GPU
@@ -27,6 +31,7 @@ ghi rõ là **[cần kiểm tra]**.
 | 9 | Sub-goal Splitter + Outcome Monitor | CPU / ROS2 | 3 ngày |
 | 10 | Ghép vòng kín | 5090 | 3–5 ngày |
 | 11 | Thí nghiệm + đóng gói | 5090 | 1 tuần |
+| 12 | Vòng kín trong Gazebo (rl_sar Go2) | CPU | 2–3 ngày |
 
 Bước 2–3 (GPU) và bước 4–5 (CPU) chạy song song được.
 
@@ -590,6 +595,49 @@ của goal (map hay body); DDS hai bên không thấy nhau (`ROS_DOMAIN_ID`, `RM
 - checkpoint kèm sha256
 - video demo trên một layout lớn giữ riêng
 - bảng kết quả kèm các trường hợp thất bại; episode chưa hoàn thành vẫn tính vào mẫu số
+
+---
+
+## Bước 12 (không cần GPU): Vòng kín trong Gazebo
+
+**Mục tiêu:** chạy cả stack (ARiADNE+ → splitter → REASAN nav/filter → locomotion) trên máy không
+có GPU, dùng Go2 của rl_sar trong Gazebo Classic thay cho vm_isaac. Chi tiết: `deployment/gazebo/README.md`.
+
+**Làm gì:**
+1. Đặt `RL_SAR_DIR` (rl_sar đã build) và, nếu dùng world CMU, `CMU_ENV_DIR` trong `run.env`.
+2. `GZ_GOAL="3 0" ./run.sh gazebo`: chỉ thử một goal của REASAN trên `earth.world`, không có explorer.
+3. Đặt goal sát vật cản: kiểm tra `/estimated_rays` thấy vật cản và filter có can thiệp.
+4. `GZ_WORLD=indoor_bounded.world ./run.sh gazebo`: khám phá trọn vẹn, kết quả do `run_logger` ghi.
+
+Script tự áp overlay cho rl_sar (`deployment/gazebo/install.sh`), build workspace, rồi bật lần lượt
+Gazebo, `rl_sim` (đã remap sang `/cmd_vel_loco`), các node `sim_reasan --robot=go2` (chuyển sang sim
+time), và `gazebo_stack.launch.py` (gồm `cloud_relay`, `cmd_gate`, `go2_bringup` và planner).
+
+**Chạy đủ 48 run** (16 world × 3 spawn, khoảng 54 giờ trên laptop; chạy lại sẽ bỏ qua run đã xong):
+
+```bash
+GZ_REACHABLE=1 GZ_FALL_RECOVERY=10 GZ_DIRECT_NAV=1 GZ_SUFFIX=0 GZ_STALL_S=300 \
+    deployment/gazebo/campaign.sh deployment/gazebo/campaign_spawns.txt
+```
+
+Với `GZ_DIRECT_NAV=1`, waypoint của explorer đi thẳng vào REASAN nav, không qua A* của splitter. Fallback của
+explorer (sơ đồ trong `README.md` ở gốc) chỉ chạy khi policy bị kẹt.
+
+**Kiểm tra (gate):** Go2 đứng dậy và `/loco_ready` lên true. Ở bài goal đơn, robot dừng cách goal
+dưới 0.5 m. Ở bài khám phá, `recorder_summary.json` có
+`explored_rate` ≥ 0.95. Số lần ngã (`falls` trong `*_summary.json`) phải được báo kèm kết quả.
+
+**Khác với Isaac Sim (cần nhớ khi so số):**
+- Locomotion mặc định là `loco_1` của REASAN, chạy trong rl_sar (`GZ_LOCO=himloco` để dùng HIMLoco). `cmd_gate`
+  giữ đúng dải lệnh nav/filter đã train: vx ∈ [0, 2.5], vy ±1.5, wz ±3.0.
+- Định vị lấy ground truth của Gazebo, chưa có trôi odometry.
+- LiDAR là loại 16 tia ±15° đặt tại (0.28, 0, 0.18), không phải Mid360. Tầm đo tối thiểu đã hạ
+  từ 0.9 xuống 0.3 m: với 0.9 m, filter không thấy được vật cản gần. Điểm rơi trên thân robot do
+  `cloud_relay` loại bỏ.
+- Khi dùng splitter, `reliable_range` đặt 4 m (`GZ_RELIABLE_RANGE`), không lấy 10 m từ `outcome_model.json`.
+- Gazebo trên CPU chạy chậm hơn thời gian thực; mọi node đều dùng `/clock`.
+
+**Đầu ra:** `results/gazebo/` (số liệu, hình, video; ghép video bằng `sync_videos.py`), log ở `results/logs/gazebo_*`.
 
 ---
 

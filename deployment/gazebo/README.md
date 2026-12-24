@@ -32,19 +32,7 @@ walls marked rock as free.
 The policy chooses the waypoints. Two fallbacks act only when it has stopped making progress, and give control
 back as soon as they can:
 
-```mermaid
-flowchart TD
-    A[planning step] --> B{"does any graph node<br/>see a frontier?"}
-    B -- "no, even at threshold 0" --> F
-    B -- yes --> C{"known area grew by less than 1 %<br/>over the last 300 s?"}
-    C -- no --> P[policy picks the next waypoint]
-    C -- "yes: stalled" --> F{"reachable frontier left<br/>on the map?"}
-    F -- "yes: nearest by path length" --> T["drive there in waypoints<br/>of at most 3.2 m"]
-    F -- "no, stalled" --> P
-    F -- "no, nothing in sight" --> D[Exploration Completed]
-    T -- "reached, blocked, timeout or<br/>60 s without progress" --> G["do not choose<br/>this frontier again"] --> A
-    T -- "robot fell or planning error" --> A
-```
+The decision flow is drawn in the [main README](../../README.md#when-the-policy-gets-stuck).
 
 Used in 4 of the 48 runs of `campaign_spawns.txt`: stall fallback in indoor_fullmap spawn 1 (13 trips) and
 spawn 3 (53), tunnel_fullmap spawn 2 (21); frontier fallback in indoor_bounded3 spawn 1 (42).

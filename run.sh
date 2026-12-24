@@ -42,7 +42,7 @@ NUM_ENVS_LOCO="${NUM_ENVS_LOCO:-64}"
 NUM_ENVS_NAV="${NUM_ENVS_NAV:-256}"
 NAV_RUNS="${NAV_RUNS:-6000}"
 FINETUNE_CONFIG="${FINETUNE_CONFIG:-configs/finetune_navaware.json}"
-DEPLOY_SCENE="${DEPLOY_SCENE:-scenes_usd/vmo_6th_floor/vmo_6th_floor.usd}"   # relative to vm_isaac
+DEPLOY_SCENE="${DEPLOY_SCENE:-}"                      # scene USD for deploy, relative to vm_isaac; no default
 DEPLOY_DURATION="${DEPLOY_DURATION:-900}"             # wall seconds per closed-loop run
 DEPLOY_HEADLESS="${DEPLOY_HEADLESS:-true}"
 DEPLOY_VARIANTS="${DEPLOY_VARIANTS:-original finetuned}"
@@ -392,6 +392,7 @@ stage_deploy() {
         esac
         [[ -f "$ck" ]] || { warn "skip $v: $ck missing"; continue; }
         if done_or_force "$RES/deploy/${v}_summary.json"; then say "deploy $v: done"; continue; fi
+        [[ -n "$DEPLOY_SCENE" ]] || die "set DEPLOY_SCENE in run.env (scene USD, relative to $VM)"
         deploy_one "$v" "$ck"
     done
 }

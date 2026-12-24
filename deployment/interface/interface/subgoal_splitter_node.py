@@ -37,6 +37,7 @@ class SubgoalSplitterNode(Node):
             robot_radius=self.declare_parameter("robot_radius", d.robot_radius).value,
             same_waypoint_tol=self.declare_parameter("same_waypoint_tol", d.same_waypoint_tol).value,
             snap_m=self.declare_parameter("snap_m", d.snap_m).value,
+            direct=bool(self.declare_parameter("direct", d.direct).value),
         )
         odom_topic = self.declare_parameter("odom_topic", "/state_estimation").value
         self.frame_id = self.declare_parameter("frame_id", "map").value

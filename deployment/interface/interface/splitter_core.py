@@ -10,6 +10,11 @@ Anti-jitter: a new waypoint within same_waypoint_tol of the current one keeps th
 the plan is rebuilt, but if the robot is already past half of the active sub-goal leg, that
 sub-goal is kept as the first one and the new plan starts from it.
 
+Direct mode (`direct`): no grid path and no cutting; the waypoint itself is the only sub-goal and REASAN nav
+finds its own way there (it sees the goal direction, clamped to 3 m, and avoids obstacles with its rays).
+ARiADNE waypoints are graph neighbours, normally in line of sight and a few metres away. Outcomes are
+aggregated as below, so the planner still learns about blocked / timed-out waypoints.
+
 Per-sub-goal outcomes (from the outcome monitor) are aggregated into per-waypoint outcomes:
     reached on the last sub-goal          -> waypoint 'reached'
     blocked / timeout / fell on any leg   -> waypoint <outcome> (plan dropped until a new waypoint)
@@ -32,6 +37,7 @@ class SplitterParams:
     same_waypoint_tol: float = 2.0
     snap_m: float = 1.0
     retry_after_msgs: int = 10  # ignore a just-failed waypoint for this many re-sends (~4 s at 2.5 Hz)
+    direct: bool = False  # waypoint -> REASAN as is (no A*, no sub-goals)
 
     @property
     def spacing(self) -> float:
@@ -72,6 +78,12 @@ class SubgoalSplitter:
             self.failed_repeats += 1
             if self.failed_repeats <= self.p.retry_after_msgs:
                 return False  # planner has not replanned away yet; retry only after a while
+        if self.p.direct:
+            self.plan = WaypointPlan(waypoint, robot_xy.copy(), waypoint[None].copy(),
+                                     np.stack([robot_xy, waypoint]), "direct", 0, robot_xy.copy())
+            self.failed_waypoint = None
+            self.subgoal_counter += 1
+            return True
         if self.plan is not None and self.plan.current is not None:
             # ARiADNE often alternates between consecutive nodes of the same route; follow those
             # changes without touching the active sub-goal.

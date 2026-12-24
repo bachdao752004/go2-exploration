@@ -17,7 +17,7 @@ from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
 from std_msgs.msg import String
 
-from .monitor_core import MonitorParams, OutcomeMonitor, projected_gravity_z
+from .monitor_core import MonitorParams, OutcomeMonitor, projected_gravity_z, yaw_from_quat
 
 
 class OutcomeMonitorNode(Node):
@@ -30,6 +30,7 @@ class OutcomeMonitorNode(Node):
         self.core = OutcomeMonitor(p)
         self.robot_xy = None
         self.gravity_z = None
+        self.yaw = None
         qos_be = QoSProfile(depth=10, reliability=ReliabilityPolicy.BEST_EFFORT)
         self.create_subscription(Point, "/navigation_goal", self._goal_cb, 10)
         self.create_subscription(Odometry, odom_topic, self._odom_cb, qos_be)
@@ -49,11 +50,12 @@ class OutcomeMonitorNode(Node):
         self.robot_xy = np.array([msg.pose.pose.position.x, msg.pose.pose.position.y])
         q = msg.pose.pose.orientation
         self.gravity_z = projected_gravity_z(q.w, q.x, q.y, q.z)
+        self.yaw = yaw_from_quat(q.w, q.x, q.y, q.z)
 
     def _tick(self):
         if self.robot_xy is None:
             return
-        ev = self.core.update(self.robot_xy, self._now(), self.gravity_z)
+        ev = self.core.update(self.robot_xy, self._now(), self.gravity_z, self.yaw)
         if ev is not None:
             self.pub.publish(String(data=json.dumps(ev)))
             self.get_logger().info(f"sub-goal {ev['subgoal_id']}: {ev['outcome']} after {ev['t']}s")

@@ -8,6 +8,9 @@ is killed still leaves complete files.
 Timeline columns: t (s, from the first odom), explored_m2 (known-free area of /projected_map),
 known_m2, travel_m, subgoal_{reached,blocked,timeout,fell}, waypoint_failures, fell, completed.
 Summary adds time/distance to reach 90 % / 99 % of the final explored area and completion time.
+Falls: `falls` counts tip-overs (projected gravity z above -0.5, re-armed below -0.8); `fall_recoveries` is
+the latched /fall_recoveries count from gazebo_bridge's go2_bringup (sim fall recovery, 0 elsewhere);
+`fell` is true when a fall was not recovered.
 There is no ground truth in Isaac Sim, so coverage is reported as area and as a fraction of the
 final area of the same run (compare runs on the same scene).
 """
@@ -20,7 +23,8 @@ import rclpy
 from nav_msgs.msg import OccupancyGrid, Odometry
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
-from std_msgs.msg import Float32, String
+from rclpy.qos import DurabilityPolicy
+from std_msgs.msg import Float32, Int32, String
 
 from .monitor_core import projected_gravity_z
 
@@ -48,7 +52,9 @@ class RunLoggerNode(Node):
         self.known_m2 = 0.0
         self.travel = 0.0
         self.last_xy = None
-        self.fell = False
+        self.falls = 0
+        self.tipped = False
+        self.recoveries = 0
         self.sub = {o: 0 for o in OUTCOMES}
         self.wp_fail = 0
         self.rows = []
@@ -59,6 +65,8 @@ class RunLoggerNode(Node):
         self.create_subscription(String, "/nav_outcome", self._sub_cb, 10)
         self.create_subscription(String, "/waypoint_outcome", self._wp_cb, 10)
         self.create_subscription(Float32, "/runtime", self._runtime_cb, 10)
+        self.create_subscription(Int32, "/fall_recoveries", self._recov_cb,
+                                 QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
         self.create_timer(period, self._tick)
         self.get_logger().info(f"logging to {self.timeline_path}")
 
@@ -79,8 +87,19 @@ class RunLoggerNode(Node):
         if self.last_xy is not None:
             self.travel += float(np.hypot(*(xy - self.last_xy)))
         self.last_xy = xy
-        if projected_gravity_z(q.w, q.x, q.y, q.z) > -0.5:
-            self.fell = True
+        gz = projected_gravity_z(q.w, q.x, q.y, q.z)
+        if gz > -0.5 and not self.tipped:
+            self.tipped = True
+            self.falls += 1
+        elif gz < -0.8:
+            self.tipped = False
+
+    @property
+    def fell(self):
+        return self.falls > self.recoveries
+
+    def _recov_cb(self, msg):
+        self.recoveries = int(msg.data)
 
     def _sub_cb(self, msg):
         o = json.loads(msg.data).get("outcome")
@@ -125,6 +144,7 @@ class RunLoggerNode(Node):
             "time_to_90pct_s": reach(0.9, 0), "dist_to_90pct_m": reach(0.9, 2),
             "time_to_99pct_s": reach(0.99, 0), "dist_to_99pct_m": reach(0.99, 2),
             "subgoal_outcomes": dict(self.sub), "waypoint_failures": self.wp_fail, "fell": self.fell,
+            "falls": self.falls, "fall_recoveries": self.recoveries,
         }
         with open(self.summary_path, "w") as f:
             json.dump(summary, f, indent=2)

@@ -15,6 +15,11 @@ UPDATING_MAP_SIZE = 4 * SENSOR_RANGE + 4 * NODE_RESOLUTION  # the minimal map th
 
 UTILITY_NORM_RANGE = None  # utility normalisation range; None -> UTILITY_RANGE (upstream). Training repo uses SENSOR_RANGE.
 BLOCKED_TTL = 10  # replans a navigator-blocked edge stays masked
+# A lattice point that is not free gets its node at a free cell inside its own lattice cell (within
+# NODE_RESOLUTION / 2 - CELL_SIZE), so passages narrower than NODE_RESOLUTION still get nodes. Node
+# spacing and the 5 x 5 neighbourhood stay as in training. False = upstream behaviour.
+SNAP_NODES = False
+SNAP_CLEARANCE = 1.0  # meter, preferred wall clearance of a snapped node (nearest cell that has it)
 
 NODE_INPUT_DIM = 4
 EMBEDDING_DIM = 128

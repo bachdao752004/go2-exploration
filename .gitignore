@@ -33,3 +33,4 @@ deployment/ros_ws/
 
 # internal simulator, not published: copy it via ./run.sh pack (Go2 additions: deployment/sim)
 deployment/sim/isaac_sim/
+deployment/sim/vm_isaac.patch

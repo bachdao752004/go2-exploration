@@ -10,7 +10,7 @@ This folder holds only what was added for the Unitree Go2, as an overlay:
 | `configs/go2/navigation.yaml` | Go2 profile (`active.family=go2`, `active.version=navigation`), Mid360 at the training mount |
 | `sim_reasan/profiles.py`, `sim_reasan/checkpoints/go2/` | `--robot go2` profile: `base` frame, 3 ray rings (0 / 0.1 / 0.2 m), yaw-only rays, Go2 nav/filter ONNX |
 | `tests/test_go2_loco.py`, `tests/test_go2_navigation_rays.py` | CPU tests (isaacsim stubbed; ONNX == TorchScript over 20 LSTM steps) |
-| `vm_isaac.patch` | small edits to existing vm_isaac files: controller registry, `--robot` option in sim_reasan |
+| `vm_isaac.patch` (**not in git**, comes with `./run.sh pack`) | small edits to existing vm_isaac files: controller registry, `--robot` option in sim_reasan |
 
 ```bash
 deployment/sim/install.sh /path/to/vm_isaac      # idempotent; ./run.sh setup calls it

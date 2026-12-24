@@ -755,6 +755,7 @@ stage_pack() {
         deployment/exploration_planner/src/rl_planner/rl_planner/model/checkpoint.pth \
         exploration/model/pretrained/checkpoint.pth \
         "$(realpath --relative-to="$ROOT" "$VM")" \
+        deployment/sim/vm_isaac.patch \
         results/explorer_baseline* )
     ls -lh "$out"
     echo "on the GPU machine:  git clone <this repo> 1_project && cd 1_project && tar -xf 1_project_untracked.tar && ./run.sh"

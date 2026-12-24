@@ -1,0 +1,108 @@
+diff --git a/go2_description/urdf/go2_description.urdf b/go2_description/urdf/go2_description.urdf
+index 20081b5..107553a 100644
+--- a/go2_description/urdf/go2_description.urdf
++++ b/go2_description/urdf/go2_description.urdf
+@@ -676,6 +676,19 @@ Stephen Brawner (brawner@gmail.com)
+     <child link="radar" />
+     <axis xyz="0 0 0" />
+   </joint>
++  <link name="lidar_link">
++    <inertial>
++      <origin xyz="0 0 0" rpy="0 0 0" />
++      <mass value="0.1" />
++      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001" />
++    </inertial>
++  </link>
++  <joint name="lidar_joint" type="fixed">
++    <origin xyz="0.28 0 0.18" rpy="0 0 0" />
++    <parent link="trunk" />
++    <child link="lidar_link" />
++    <axis xyz="0 0 0" />
++  </joint>
+ 
+   <transmission name="FL_hip_tran">
+     <type>transmission_interface/SimpleTransmission</type>
+diff --git a/go2_description/xacro/gazebo.xacro b/go2_description/xacro/gazebo.xacro
+index 5e0a331..8763df2 100644
+--- a/go2_description/xacro/gazebo.xacro
++++ b/go2_description/xacro/gazebo.xacro
+@@ -213,6 +213,65 @@
+       </sensor>
+     </gazebo>
+ 
++    <gazebo reference="lidar_link">
++      <sensor name="velodyne_sensor" type="ray">
++        <always_on>true</always_on>
++        <update_rate>10</update_rate>
++        <visualize>false</visualize>
++        <ray>
++          <scan>
++            <horizontal>
++              <samples>1800</samples>
++              <resolution>1</resolution>
++              <min_angle>-3.14159</min_angle>
++              <max_angle>3.14159</max_angle>
++            </horizontal>
++            <vertical>
++              <samples>16</samples>
++              <resolution>1</resolution>
++              <min_angle>-0.261799</min_angle>
++              <max_angle>0.261799</max_angle>
++            </vertical>
++          </scan>
++          <!-- Min range 0.3 m (was 0.9): REASAN rays reach only 3 m around the body, so 0.9 m hid
++               every close obstacle from the safety filter. Returns from the Go2's own body are
++               removed downstream by 1_project gazebo_bridge/cloud_relay (base-frame box). -->
++          <range>
++            <min>0.3</min>
++            <max>100.0</max>
++            <resolution>0.01</resolution>
++          </range>
++          <noise>
++            <type>gaussian</type>
++            <mean>0.0</mean>
++            <stddev>0.01</stddev>
++          </noise>
++        </ray>
++        <plugin name="velodyne_points_plugin" filename="libgazebo_ros_ray_sensor.so">
++          <ros>
++            <namespace>/</namespace>
++            <remapping>~/out:=velodyne_points</remapping>
++          </ros>
++          <output_type>sensor_msgs/PointCloud2</output_type>
++          <frame_name>lidar_link</frame_name>
++        </plugin>
++      </sensor>
++    </gazebo>
++
++    <gazebo>
++      <plugin name="p3d_ground_truth" filename="libgazebo_ros_p3d.so">
++        <ros>
++          <namespace>/</namespace>
++        </ros>
++        <body_name>base</body_name>
++        <frame_name>world</frame_name>
++        <topic_name>odom</topic_name>
++        <update_rate>50.0</update_rate>
++        <gaussian_noise>0.0</gaussian_noise>
++        <publish_tf>true</publish_tf>
++      </plugin>
++    </gazebo>
++
+     <ros2_control name="GazeboSystem" type="system">
+         <hardware>
+             <plugin>gazebo_ros2_control/GazeboSystem</plugin>
+diff --git a/go2_description/xacro/robot.xacro b/go2_description/xacro/robot.xacro
+index 5f34b8e..0fb58d8 100755
+--- a/go2_description/xacro/robot.xacro
++++ b/go2_description/xacro/robot.xacro
+@@ -4,5 +4,9 @@
+ 
+     <xacro:include filename="$(find go2_description)/urdf/go2_description.urdf"/>
+     <xacro:include filename="$(find go2_description)/xacro/gazebo.xacro"/>
++    <!-- 1_project deployment/gazebo: optional chase camera (GZ_VIDEO=1 -> GO2_CHASE_CAM=true) -->
++    <xacro:if value="$(optenv GO2_CHASE_CAM false)">
++        <xacro:include filename="$(find go2_description)/xacro/chase_cam.xacro"/>
++    </xacro:if>
+ 
+ </robot>

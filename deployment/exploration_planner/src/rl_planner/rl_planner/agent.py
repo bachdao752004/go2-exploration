@@ -34,6 +34,9 @@ class Agent:
 
         # frontiers
         self.frontier = set()
+        # unresolvable-frontier filter (stale_frontier.py), set by the ROS node; observer = (robot xy, sim t)
+        self.frontier_filter = None
+        self.observer = None
 
         # node managers
         self.node_manager = NodeManager()
@@ -61,8 +64,22 @@ class Agent:
         else:
             node.data.set_visited()
 
+    def set_frontier_filter(self, frontier_filter):
+        self.frontier_filter = frontier_filter
+        self.node_manager.frontier_filter = frontier_filter
+
     def update_frontiers(self):
         self.frontier = get_frontier_in_map(self.updating_map_info)
+        self.node_manager.frontier_filter = self.frontier_filter   # the ROS node re-creates node_manager
+        if self.frontier_filter is not None:
+            if self.observer is not None:
+                xy, t = self.observer
+                if hasattr(self.frontier_filter, 'set_map'):   # reachable_frontier.py: per-step reachability
+                    self.frontier_filter.set_map(self.map_info, xy)
+                self.frontier_filter.update(
+                    self.frontier, xy, t,
+                    lambda a, b: not check_collision(a, b, self.updating_map_info))
+            self.frontier = self.frontier_filter.filter(self.frontier)
 
     def get_updating_map(self, location):
         # the map includes all nodes that may be updating
@@ -132,6 +149,31 @@ class Agent:
             self.update_key_node_observation()
         t2 = time.time()
         # print("update key node graph", t2 - t1)
+
+    def relax_utility(self, min_utility=0):
+        """Re-score all nodes with a lower frontier threshold; True if any key node has utility.
+
+        A node counts only when it sees more than MIN_UTILITY downsampled frontier cells. At the open
+        end of a ~2 m tunnel the whole frontier is 2-3 cells, so every node scores 0 and the planner
+        would report 'Exploration Completed' with most of the map unknown. Called only in that case.
+        """
+        frontiers = get_frontier_in_map(self.map_info)
+        if self.frontier_filter is not None:
+            frontiers = self.frontier_filter.filter(frontiers)
+        if len(frontiers) == 0:
+            return False
+        saved = parameter.MIN_UTILITY
+        parameter.MIN_UTILITY = min_utility
+        try:
+            for node in self.node_manager.nodes_dict.__iter__():
+                node.data.observable_frontiers = node.data.initialize_observable_frontiers(
+                    frontiers, self.map_info)
+        finally:
+            parameter.MIN_UTILITY = saved
+        self.node_manager.get_rarefied_graph(self.location, self.map_info)
+        self.key_node_coords, self.key_utility, self.key_guidepost, self.key_adjacent_matrix, \
+            self.key_current_index, self.key_neighbor_indices = self.update_key_node_observation()
+        return sum(self.key_utility) > 0
 
     def update_observation(self):
         all_node_coords = []

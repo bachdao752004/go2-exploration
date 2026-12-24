@@ -15,6 +15,8 @@ class NodeManager:
     def __init__(self, start=np.array([0,0])):
         # use quad tree to index nodes in the original graph
         self.nodes_dict = quads.QuadTree((0,0), 1000, 1000)
+        # lattice point -> node; differs from the node's coords only for snapped nodes (SNAP_NODES)
+        self.cell_nodes = {}
         self.add_node_to_dict(start, [], None)
         # use dictionary to index nodes in the rarefied graph
         self.key_node_dict = {}
@@ -30,6 +32,7 @@ class NodeManager:
 
         # save path to nearest frontier
         self.path_to_nearest_frontier = None
+        self.frontier_filter = None  # stale_frontier.StaleFrontierFilter (Agent.set_frontier_filter)
         self.dist_to_nearest_frontier = 1e8
 
         self.last = start
@@ -44,7 +47,26 @@ class NodeManager:
         key = (coords[0], coords[1])
         node = Node(coords, frontiers, updating_map_info)
         self.nodes_dict.insert(point=key, data=node)
+        self.cell_nodes[lattice_key(coords)] = node
 
+        return node
+
+    def node_in_cell(self, coords):
+        """Existing node of coords' lattice point (SNAP_NODES), or None.
+
+        A snapped node is kept while its cell stays free, so it does not move every time the map
+        changes. Once the lattice point itself is free and connected, the node moves back onto it.
+        """
+        key = lattice_key(coords)
+        node = self.cell_nodes.get(key)
+        if node is None:
+            return None
+        on_lattice = abs(coords[0] - key[0]) < 1e-6 and abs(coords[1] - key[1]) < 1e-6
+        if on_lattice and lattice_key(node.coords) == key and \
+                (abs(node.coords[0] - key[0]) > 1e-6 or abs(node.coords[1] - key[1]) > 1e-6):
+            self.removed_nodes.add(node)
+            self.remove_node_from_dict(node)
+            return None
         return node
 
     def remove_node_from_dict(self, node):
@@ -55,6 +77,9 @@ class NodeManager:
             neighbor_node.neighbor_set.remove((node.coords[0], node.coords[1]))
 
         self.nodes_dict.remove(node.coords.tolist())
+        key = lattice_key(node.coords)
+        if self.cell_nodes.get(key) is node:
+            del self.cell_nodes[key]
 
     def check_valid_node(self, robot_location, map_info):
         checking_boundary = get_quad_tree_box(robot_location, 2 * (parameter.SENSOR_RANGE + parameter.NODE_RESOLUTION))
@@ -68,20 +93,24 @@ class NodeManager:
 
     def update_graph(self, robot_location, frontiers, updating_map_info, map_info):
         # only get the nodes in the updating map
-        node_coords, _ = get_updating_node_coords(robot_location, updating_map_info)
+        node_coords, _ = get_updating_node_coords(robot_location, updating_map_info,
+                                                  cell_nodes=self.cell_nodes if parameter.SNAP_NODES else None)
 
         global_frontiers = get_frontier_in_map(map_info)
+        if self.frontier_filter is not None:
+            global_frontiers = self.frontier_filter.filter(global_frontiers)
 
         # update nodes
         t1 = time.time()
         all_node_list = []
         for coords in node_coords:
             node = self.check_node_exist_in_dict(coords)
+            node = node.data if node is not None else (
+                self.node_in_cell(coords) if parameter.SNAP_NODES else None)
             if node is None:
                 node = self.add_node_to_dict(coords, frontiers, updating_map_info)
                 self.new_nodes.add(node)
             else:
-                node = node.data
                 # utilities of nodes out of this range are not affected by new measurements
                 if np.linalg.norm(node.coords - robot_location) > 2 * parameter.SENSOR_RANGE:
                     pass
@@ -97,13 +126,16 @@ class NodeManager:
         t2 = time.time()
         # print("update nodes", t2 - t1)
 
+        cell_nodes = self.cell_nodes if parameter.SNAP_NODES else None
         for node in all_node_list:
             updated_edges = set()
             if node.need_update_neighbor and np.linalg.norm(node.coords - robot_location) < (
                     parameter.SENSOR_RANGE + parameter.NODE_RESOLUTION * 3):
-                updated_edges = node.update_neighbor_nodes(updating_map_info, self.nodes_dict)
+                updated_edges = node.update_neighbor_nodes(updating_map_info, self.nodes_dict,
+                                                           cell_nodes=cell_nodes)
             elif np.linalg.norm(node.coords - robot_location) < parameter.THR_GRAPH_HARD_UPDATE:
-                updated_edges = node.update_neighbor_nodes(updating_map_info, self.nodes_dict, hard_update=True)
+                updated_edges = node.update_neighbor_nodes(updating_map_info, self.nodes_dict, hard_update=True,
+                                                           cell_nodes=cell_nodes)
             self.updated_edges = self.updated_edges.union(updated_edges)
 
         t3 = time.time()
@@ -596,8 +628,10 @@ class Node:
                 observable_frontiers = set()
             return observable_frontiers
 
-    def update_neighbor_nodes(self, updating_map_info, nodes_dict, hard_update=False):
+    def update_neighbor_nodes(self, updating_map_info, nodes_dict, hard_update=False, cell_nodes=None):
+        """cell_nodes (SNAP_NODES): lattice point -> node, so snapped nodes are found by their lattice cell."""
         old_neighbor_set = deepcopy(self.neighbor_set)
+        base = lattice_key(self.coords) if cell_nodes is not None else self.coords
 
         if hard_update:
             self.neighbor_matrix = -np.ones((5, 5))
@@ -613,20 +647,25 @@ class Node:
                         continue
 
                     neighbor_coords = np.around(
-                        np.array([self.coords[0] + (i - center_index) * parameter.NODE_RESOLUTION,
-                                  self.coords[1] + (j - center_index) * parameter.NODE_RESOLUTION]), 1)
-                    neighbor_node = nodes_dict.find((neighbor_coords[0], neighbor_coords[1]))
+                        np.array([base[0] + (i - center_index) * parameter.NODE_RESOLUTION,
+                                  base[1] + (j - center_index) * parameter.NODE_RESOLUTION]), 1)
+                    if cell_nodes is None:
+                        neighbor_node = nodes_dict.find((neighbor_coords[0], neighbor_coords[1]))
+                        neighbor_node = None if neighbor_node is None else neighbor_node.data
+                    else:
+                        neighbor_node = cell_nodes.get(lattice_key(neighbor_coords))
+                        if neighbor_node is not None:
+                            neighbor_coords = neighbor_node.coords
                     if neighbor_node is None:
                         continue
-                    elif (neighbor_node.data.coords[0] <= updating_map_info.map_origin_x
-                          or neighbor_node.data.coords[1] <= updating_map_info.map_origin_y
-                          or neighbor_node.data.coords[0] >= updating_map_info.map_origin_x +
+                    elif (neighbor_node.coords[0] <= updating_map_info.map_origin_x
+                          or neighbor_node.coords[1] <= updating_map_info.map_origin_y
+                          or neighbor_node.coords[0] >= updating_map_info.map_origin_x +
                           updating_map_info.map.shape[1] * updating_map_info.cell_size
-                          or neighbor_node.data.coords[1] >= updating_map_info.map_origin_y +
+                          or neighbor_node.coords[1] >= updating_map_info.map_origin_y +
                           updating_map_info.map.shape[0] * updating_map_info.cell_size):
                         continue
                     else:
-                        neighbor_node = neighbor_node.data
                         collision = check_collision_type(self.coords, neighbor_coords, updating_map_info)
                         neighbor_matrix_x = center_index + (center_index - i)
                         neighbor_matrix_y = center_index + (center_index - j)

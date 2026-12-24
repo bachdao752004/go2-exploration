@@ -1,0 +1,6 @@
+# gzserver ROS parameters, passed by ./run.sh gazebo (rl_sar gazebo.launch.py -> gazebo_ros params_file).
+# gazebo_ros_init publishes /clock at 10 Hz by default; sim-time timers (REASAN nodes, recorder) would then
+# fire in bursts every 0.1 s of sim time.
+gazebo:
+  ros__parameters:
+    publish_rate: 100.0

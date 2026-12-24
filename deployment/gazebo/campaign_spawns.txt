@@ -1,0 +1,56 @@
+# Three spawns per world, all 16 worlds (deployment/gazebo/campaign.sh deployment/gazebo/campaign_spawns.txt):
+#   spawn1 = far end (gt/far_spawn.py; campaign.sh defaults, campaign_regions.txt, campaign_fullmap.txt)
+#   spawn2 = opposite end, spawn3 = middle (gt/spawn_variants.py: campaign_spawn_opposite.txt / _middle.txt)
+# Bounded regions first (36), full maps after (12). Results: results/gazebo/scene_<n>_<scene>/<world>_original_loco1_spawn<k>.
+# Same stack settings and budget for every entry. indoor_bounded = the region cut back to x <= 35 (2026-12-20); its spawn1 is the top-left corner (user's choice).
+#
+# world                  loco   budget  spawn x y z              tag     subdir
+garage_bounded.world     loco1  3600       24.42    71.63  0.78   spawn1  scene_1_garage
+garage_bounded.world     loco1  3600       65.22   116.03  0.64   spawn2  scene_1_garage
+garage_bounded.world     loco1  3600       24.42    96.43  0.64   spawn3  scene_1_garage
+garage_bounded2.world    loco1  3600       52.42    18.43  0.64   spawn1  scene_1_garage
+garage_bounded2.world    loco1  3600       -4.78    85.23  0.50   spawn2  scene_1_garage
+garage_bounded2.world    loco1  3600       12.42    35.63  0.64   spawn3  scene_1_garage
+garage_bounded3.world    loco1  3600       52.42    14.03  0.64   spawn1  scene_1_garage
+garage_bounded3.world    loco1  3600       76.42   -23.97  0.64   spawn2  scene_1_garage
+garage_bounded3.world    loco1  3600       29.22    -2.77  0.64   spawn3  scene_1_garage
+forest_bounded.world     loco1  3600      -36.20    38.89  0.51   spawn1  scene_2_forest
+forest_bounded.world     loco1  3600       38.60   -38.31  0.51   spawn2  scene_2_forest
+forest_bounded.world     loco1  3600       -1.00     0.09  0.51   spawn3  scene_2_forest
+forest_bounded2.world    loco1  3600       79.80   -33.51  0.51   spawn1  scene_2_forest
+forest_bounded2.world    loco1  3600        3.40    53.29  0.51   spawn2  scene_2_forest
+forest_bounded2.world    loco1  3600       34.60     4.49  0.51   spawn3  scene_2_forest
+forest_bounded3.world    loco1  3600      -67.40    71.29  0.51   spawn1  scene_2_forest
+forest_bounded3.world    loco1  3600       23.00   -11.91  0.51   spawn2  scene_2_forest
+forest_bounded3.world    loco1  3600      -16.60    36.89  0.51   spawn3  scene_2_forest
+indoor_bounded.world     loco1  3600       -0.07    45.82  0.51   spawn1  scene_3_indoor
+indoor_bounded.world     loco1  3600        5.53   -18.58  0.51   spawn2  scene_3_indoor
+indoor_bounded.world     loco1  3600       16.33    17.02  0.50   spawn3  scene_3_indoor
+indoor_bounded2.world    loco1  3600       80.33    52.22  0.50   spawn1  scene_3_indoor
+indoor_bounded2.world    loco1  3600       85.13    15.02  0.51   spawn2  scene_3_indoor
+indoor_bounded2.world    loco1  3600       48.33    -0.58  0.50   spawn3  scene_3_indoor
+indoor_bounded3.world    loco1  3600       77.13    18.62  0.51   spawn1  scene_3_indoor
+indoor_bounded3.world    loco1  3600      126.33    44.62  0.50   spawn2  scene_3_indoor
+indoor_bounded3.world    loco1  3600       98.33    37.82  0.51   spawn3  scene_3_indoor
+tunnel_bounded.world     loco1  3600      165.81  -232.82  0.50   spawn1  scene_4_tunnel
+tunnel_bounded.world     loco1  3600      -20.19  -167.22  0.50   spawn2  scene_4_tunnel
+tunnel_bounded.world     loco1  3600       86.21  -182.02  0.50   spawn3  scene_4_tunnel
+tunnel_bounded2.world    loco1  3600      191.41  -228.82  0.50   spawn1  scene_4_tunnel
+tunnel_bounded2.world    loco1  3600      226.61   -48.42  0.50   spawn2  scene_4_tunnel
+tunnel_bounded2.world    loco1  3600      225.41  -170.02  0.50   spawn3  scene_4_tunnel
+tunnel_bounded3.world    loco1  3600       75.41  -120.42  0.50   spawn1  scene_4_tunnel
+tunnel_bounded3.world    loco1  3600      131.81    45.18  0.50   spawn2  scene_4_tunnel
+tunnel_bounded3.world    loco1  3600       97.01   -38.42  0.50   spawn3  scene_4_tunnel
+# full maps (order 2026-12-21: garage, indoor, tunnel, forest last -- forest_fullmap runs at ~0.05x real time, 5-6 h each)
+garage_fullmap.world     loco1  3600       65.22   114.43  0.64   spawn1  scene_1_garage
+garage_fullmap.world     loco1  3600       74.82   -23.97  0.64   spawn2  scene_1_garage
+garage_fullmap.world     loco1  3600        9.62    44.83  0.64   spawn3  scene_1_garage
+indoor_fullmap.world     loco1  3600       -0.07    45.82  0.51   spawn1  scene_3_indoor
+indoor_fullmap.world     loco1  3600      124.73    44.62  0.50   spawn2  scene_3_indoor
+indoor_fullmap.world     loco1  3600       61.93     5.42  0.51   spawn3  scene_3_indoor
+tunnel_fullmap.world     loco1  3600      226.61   -48.42  0.50   spawn1  scene_4_tunnel
+tunnel_fullmap.world     loco1  3600      -10.19    28.78  0.50   spawn2  scene_4_tunnel
+tunnel_fullmap.world     loco1  3600       87.41  -126.02  0.50   spawn3  scene_4_tunnel
+forest_fullmap.world     loco1  3600      -67.00    71.29  0.51   spawn1  scene_2_forest
+forest_fullmap.world     loco1  3600       79.80   -72.71  0.51   spawn2  scene_2_forest
+forest_fullmap.world     loco1  3600        1.80    -3.91  0.51   spawn3  scene_2_forest

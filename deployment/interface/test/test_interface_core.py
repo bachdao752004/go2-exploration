@@ -10,7 +10,8 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from interface.grid_path import Grid, cut_subgoals, plan_subgoals  # noqa: E402
-from interface.monitor_core import MonitorParams, OutcomeMonitor, projected_gravity_z  # noqa: E402
+from interface.monitor_core import (MonitorParams, OutcomeMonitor, heading_error,  # noqa: E402
+                                   projected_gravity_z, yaw_from_quat)
 from interface.splitter_core import SplitterParams, SubgoalSplitter  # noqa: E402
 
 RES = 0.1
@@ -161,3 +162,59 @@ def test_escape_inflation_zone_first():
     assert mode == "known"
     assert 0.0 < np.hypot(*(sg[0] - np.array(start))) < 0.5 and sg[0][0] < 9.7  # step away from the wall
     assert np.allclose(sg[-1], [5, 5])
+
+
+def test_monitor_turning_in_place_is_not_blocked():
+    """Goal 3 m behind the robot: a 180 deg turn at 0.8 rad/s takes ~4 s without distance progress."""
+    m = OutcomeMonitor(MonitorParams())
+    m.set_goal((-3.0, 0.0), (0.0, 0.0), 0.0)
+    ev, t, yaw, x = None, 0.0, 0.0, 0.0
+    while ev is None and t < 20.0:
+        t += 0.05
+        if yaw < np.pi - 0.05:
+            yaw = min(np.pi, yaw + 0.8 * 0.05)       # turn first (no translation)
+        else:
+            x -= 0.5 * 0.05                          # then walk to the goal
+        ev = m.update((x, 0.0), t, yaw=yaw)
+    assert ev["outcome"] == "reached"
+
+    m.set_goal((-3.0, 0.0), (0.0, 0.0), 0.0)         # without yaw: the old rule calls it blocked
+    ev, t, yaw = None, 0.0, 0.0
+    while ev is None:
+        t += 0.05
+        ev = m.update((0.0, 0.0), t)
+    assert ev["outcome"] == "blocked"
+
+    m.set_goal((-3.0, 0.0), (0.0, 0.0), 0.0)         # facing the goal and not moving: still blocked
+    ev, t = None, 0.0
+    while ev is None:
+        t += 0.05
+        ev = m.update((0.0, 0.0), t, yaw=np.pi)
+    assert ev["outcome"] == "blocked" and 4.0 < ev["t"] < 4.3
+
+
+def test_heading_helpers():
+    assert abs(heading_error((1, 0), (0, 0), 0.0)) < 1e-9
+    assert abs(heading_error((-1, 0), (0, 0), 0.0) - np.pi) < 1e-9
+    assert abs(heading_error((0, 1), (0, 0), -np.pi / 2) - np.pi) < 1e-9
+    assert abs(yaw_from_quat(np.cos(0.5), 0, 0, np.sin(0.5)) - 1.0) < 1e-9
+
+
+def test_direct_mode_sends_the_waypoint_itself():
+    """Direct mode: no A* (the default mode detours over the wall), REASAN gets the waypoint as is."""
+    sp = SubgoalSplitter(SplitterParams(reliable_range=4.0, direct=True))
+    g = wall_grid()
+    assert sp.on_waypoint((15, 5), (5, 5), g)
+    assert sp.plan.mode == "direct" and len(sp.plan.subgoals) == 1
+    assert np.allclose(sp.current_goal(), [15, 5])
+    assert not sp.on_waypoint((15.5, 5.5), (5, 5), g)          # anti-jitter still applies
+    changed, ev = sp.on_outcome("reached", (15, 5))
+    assert ev["outcome"] == "reached" and ev["waypoint"] == [15, 5] and sp.current_goal() is None
+
+
+def test_direct_mode_reports_blocked():
+    sp = SubgoalSplitter(SplitterParams(direct=True))
+    sp.on_waypoint((15, 5), (5, 5), None)
+    changed, ev = sp.on_outcome("blocked", (9, 5))
+    assert ev["outcome"] == "blocked" and ev["edge_from"] == [5, 5]
+    assert sp.on_waypoint((5, 15), (9, 5), None) and np.allclose(sp.current_goal(), [5, 15])

@@ -1,4 +1,5 @@
 import numpy as np
+from scipy.ndimage import distance_transform_edt
 from skimage.morphology import label
 from . import quads
 from . import parameter
@@ -71,7 +72,8 @@ def get_free_and_connected_map(location, map_info):
     return connected_free_map
 
 
-def get_updating_node_coords(location, updating_map_info, check_connectivity=True):
+def get_updating_node_coords(location, updating_map_info, check_connectivity=True, cell_nodes=None):
+    """cell_nodes (SNAP_NODES): lattice point -> existing node, for snapping (see snap_to_free_cell)."""
     x_min = updating_map_info.map_origin_x
     y_min = updating_map_info.map_origin_y
     x_max = updating_map_info.map_origin_x + (updating_map_info.map.shape[1] - 1) * parameter.CELL_SIZE
@@ -102,7 +104,7 @@ def get_updating_node_coords(location, updating_map_info, check_connectivity=Tru
             assert 0 <= cell[1] < updating_map_info.map.shape[0] and 0 <= cell[0] < updating_map_info.map.shape[1]
             if updating_map_info.map[cell[1], cell[0]] == parameter.FREE:
                 indices.append(i)
-        indices = np.array(indices)
+        indices = np.array(indices, dtype=int)   # int even when empty (no free lattice point yet)
         nodes = nodes[indices].reshape(-1, 2)
 
     else:
@@ -110,15 +112,98 @@ def get_updating_node_coords(location, updating_map_info, check_connectivity=Tru
         free_connected_map = np.array(free_connected_map)
 
         indices = []
+        to_snap = []
         nodes_cells = get_cell_position_from_coords(nodes, updating_map_info).reshape(-1, 2)
         for i, cell in enumerate(nodes_cells):
             assert 0 <= cell[1] < free_connected_map.shape[0] and 0 <= cell[0] < free_connected_map.shape[1]
             if free_connected_map[cell[1], cell[0]] == 1:
                 indices.append(i)
-        indices = np.array(indices)
+            elif parameter.SNAP_NODES:
+                to_snap.append(i)
+        snapped = snap_nodes(nodes, nodes_cells, to_snap, free_connected_map, updating_map_info, cell_nodes or {})
+        indices = np.array(indices, dtype=int)   # int even when empty (no free lattice point yet)
         nodes = nodes[indices].reshape(-1, 2)
+        if snapped:
+            nodes = np.concatenate([nodes, np.array(snapped).reshape(-1, 2)])
 
     return nodes, free_connected_map
+
+
+def snap_nodes(nodes, nodes_cells, to_snap, free_connected_map, map_info, cell_nodes):
+    """Coords for the non-free lattice points nodes[to_snap] (parameter.SNAP_NODES).
+
+    A lattice point that already has a (snapped) node keeps it while it is free and connected, so nodes
+    do not move whenever the map changes. Otherwise the node goes to a free cell of its own lattice cell
+    (snap_to_free_cell) at least NODE_RESOLUTION / 2 from the nodes of the neighbouring lattice points:
+    both cells next to a narrow corridor snap into it, and node pairs ~1 m apart make the policy
+    (trained on the regular lattice) oscillate between them.
+    """
+    if not to_snap:
+        return []
+    r = parameter.NODE_RESOLUTION
+    clearance = distance_transform_edt(free_connected_map)
+    placed = dict(cell_nodes_coords(cell_nodes))
+    out = []
+    for i in to_snap:
+        key = lattice_key(nodes[i])
+        existing = placed.get(key)
+        if existing is not None and abs(existing[0] - key[0]) + abs(existing[1] - key[1]) > 1e-6:
+            c = get_cell_position_from_coords(np.asarray(existing), map_info, check_negative=False)
+            if 0 <= c[1] < free_connected_map.shape[0] and 0 <= c[0] < free_connected_map.shape[1] \
+                    and free_connected_map[c[1], c[0]] == 1:
+                out.append(np.asarray(existing))
+                continue
+        neighbours = [placed[k] for k in ((round(key[0] + dx * r, 1), round(key[1] + dy * r, 1))
+                                          for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy) if k in placed]
+        avoid = get_cell_position_from_coords(np.array(neighbours).reshape(-1, 2), map_info,
+                                              check_negative=False).reshape(-1, 2) if neighbours else None
+        snapped_cell = snap_to_free_cell(nodes_cells[i], clearance, avoid)
+        if snapped_cell is not None:
+            coords = get_coords_from_cell_position(snapped_cell, map_info)
+            placed[key] = (coords[0], coords[1])
+            out.append(coords)
+    return out
+
+
+def cell_nodes_coords(cell_nodes):
+    for key, node in cell_nodes.items():
+        yield key, (node.coords[0], node.coords[1])
+
+
+def snap_to_free_cell(cell, clearance, avoid=None):
+    """Free-and-connected cell for a lattice point that is not free (parameter.SNAP_NODES), or None.
+
+    Searches the lattice point's own cell (+-NODE_RESOLUTION / 2 - CELL_SIZE, so the node still belongs
+    to that lattice point) and takes the nearest cell with SNAP_CLEARANCE to walls and unknown space,
+    or the best clearance there is if the passage is narrower than that. Cells closer than
+    NODE_RESOLUTION / 2 to an `avoid` cell (neighbouring nodes) are not used.
+    clearance: distance transform (in cells) of the free-and-connected map.
+    """
+    half = int(round(parameter.NODE_RESOLUTION / 2 / parameter.CELL_SIZE)) - 1
+    if half < 1:
+        return None
+    x0, x1 = max(cell[0] - half, 0), min(cell[0] + half + 1, clearance.shape[1])
+    y0, y1 = max(cell[1] - half, 0), min(cell[1] + half + 1, clearance.shape[0])
+    window = clearance[y0:y1, x0:x1].copy()
+    if avoid is not None and window.size:
+        sep = parameter.NODE_RESOLUTION / 2 / parameter.CELL_SIZE
+        wy, wx = np.mgrid[y0:y1, x0:x1]
+        for ax, ay in avoid:
+            window[(wx - ax) ** 2 + (wy - ay) ** 2 < sep ** 2] = 0
+    best = window.max() if window.size else 0
+    if best <= 0:
+        return None
+    target = min(best, parameter.SNAP_CLEARANCE / parameter.CELL_SIZE)
+    ys, xs = np.nonzero(window >= target)
+    xs, ys = xs + x0, ys + y0
+    k = np.argmin((xs - cell[0]) ** 2 + (ys - cell[1]) ** 2)
+    return np.array([xs[k], ys[k]])
+
+
+def lattice_key(coords):
+    """Lattice point a (possibly snapped) node belongs to."""
+    r = parameter.NODE_RESOLUTION
+    return (round(round(float(coords[0]) / r) * r, 1), round(round(float(coords[1]) / r) * r, 1))
 
 
 def get_frontier_in_map(map_info):

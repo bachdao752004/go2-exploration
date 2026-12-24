@@ -1,0 +1,17 @@
+# world                  loco   budget  spawn x y z   (opposite-end spawn, gt/spawn_variants.py)
+indoor_bounded2.world    loco1  3600    85.13 15.02 0.51
+tunnel_bounded.world     loco1  3600    -20.19 -167.22 0.50
+tunnel_bounded3.world    loco1  3600    131.81 45.18 0.50
+indoor_fullmap.world     loco1  3600    124.73 44.62 0.50
+indoor_bounded.world     loco1  3600    5.53 -18.58 0.51
+indoor_bounded3.world    loco1  3600    126.33 44.62 0.50
+tunnel_bounded2.world    loco1  3600    226.61 -48.42 0.50
+garage_bounded.world     loco1  3600    65.22 116.03 0.64
+garage_bounded2.world    loco1  3600    -4.78 85.23 0.50
+garage_bounded3.world    loco1  3600    76.42 -23.97 0.64
+forest_bounded.world     loco1  3600    38.60 -38.31 0.51
+forest_bounded2.world    loco1  3600    3.40 53.29 0.51
+forest_bounded3.world    loco1  3600    23.00 -11.91 0.51
+garage_fullmap.world     loco1  3600    74.82 -23.97 0.64
+tunnel_fullmap.world     loco1  3600    -10.19 28.78 0.50
+forest_fullmap.world     loco1  3600    79.80 -72.71 0.51

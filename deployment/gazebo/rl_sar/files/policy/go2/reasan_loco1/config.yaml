@@ -1,0 +1,56 @@
+# REASAN loco_1 (1_project navigation/logs/rsl_rl/go2_lidar/loco_1) as an rl_sar policy for the Gazebo Go2.
+# Generated from joint names by 1_project deployment/gazebo (see README); everything matches the training env
+# (go2_loco_env.py) as reimplemented for vm_isaac in deployment/sim/files/.../controllers/loco.py:
+#   obs 45 = ang_vel*0.25, projected gravity, cmd*(2, 2, 0.25), q - default, dq*0.05, last RAW action
+#   action: a' = 0.8 a + 0.2 a_prev (action_smoothing, rl_sar overlay), * 0.25, hips * 0.5, + default
+#   PD kp 35, kd 0.5 (env __init__ overrides the cfg), effort 23.5; 50 Hz (base.yaml dt 0.005 x 4)
+#   model order = Isaac Lab articulation order (all hips, all thighs, all calves); joint_mapping -> FR,FL,RR,RL
+#   policy.pt = exported/policy.pt, TorchScript with the LSTM state kept inside the module
+go2/reasan_loco1:
+  model_name: "policy.pt"
+  num_observations: 45
+  observations: ["ang_vel", "gravity_vec", "commands", "dof_pos", "dof_vel", "actions"]
+  observations_history: []
+  observations_history_priority: "time"
+  action_smoothing: 0.8
+  # rl_sar overlay: hold the default stance for 1 s (50 steps) while the LSTM warms up on real observations, then
+  # apply the actions in full (they settle to |a| <= 0.7, <= 0.17 rad). Fading them in (rampin_steps > 0) is
+  # off-distribution: the policy acts and the joints barely follow; with a 50-step ramp the Go2 slid and flipped.
+  warmup_steps: 50
+  rampin_steps: 0
+  clip_obs: 100.0
+  clip_actions_lower: [-100, -100, -100, -100,
+                    -100, -100, -100, -100,
+                    -100, -100, -100, -100]
+  clip_actions_upper: [100, 100, 100, 100,
+                    100, 100, 100, 100,
+                    100, 100, 100, 100]
+  rl_kp: [35.0, 35.0, 35.0, 35.0,
+                    35.0, 35.0, 35.0, 35.0,
+                    35.0, 35.0, 35.0, 35.0]
+  rl_kd: [0.5, 0.5, 0.5, 0.5,
+                    0.5, 0.5, 0.5, 0.5,
+                    0.5, 0.5, 0.5, 0.5]
+  fixed_kp: [60.0, 60.0, 60.0, 60.0,
+                    60.0, 60.0, 60.0, 60.0,
+                    60.0, 60.0, 60.0, 60.0]
+  fixed_kd: [5.0, 5.0, 5.0, 5.0,
+                    5.0, 5.0, 5.0, 5.0,
+                    5.0, 5.0, 5.0, 5.0]
+  num_of_dofs: 12
+  action_scale: [0.125, 0.125, 0.125, 0.125,
+                    0.250, 0.250, 0.250, 0.250,
+                    0.250, 0.250, 0.250, 0.250]
+  wheel_indices: []
+  lin_vel_scale: 2.0
+  ang_vel_scale: 0.25
+  dof_pos_scale: 1.0
+  dof_vel_scale: 0.05
+  commands_scale: [2.0, 2.0, 0.25]
+  torque_limits: [23.5, 23.5, 23.5, 23.5,
+                    23.5, 23.5, 23.5, 23.5,
+                    23.5, 23.5, 23.5, 23.5]
+  default_dof_pos: [0.10, -0.10, 0.10, -0.10,
+                    0.80, 0.80, 1.00, 1.00,
+                    -1.50, -1.50, -1.50, -1.50]
+  joint_mapping: [3, 0, 9, 6, 4, 1, 10, 7, 5, 2, 11, 8]

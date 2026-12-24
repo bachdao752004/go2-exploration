@@ -31,5 +31,9 @@ wandb/
 deployment/ros_ws/
 *.tar
 
+# 2D exploration maps: exploration/download_maps.sh
+/datasets/
+
 # internal simulator, not published: copy it via ./run.sh pack (Go2 additions: deployment/sim)
 deployment/sim/isaac_sim/
+deployment/sim/vm_isaac.patch

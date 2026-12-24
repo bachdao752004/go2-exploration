@@ -1,0 +1,2193 @@
+<sdf version="1.6">
+  <world name="default">
+    <light name="sun" type="directional">
+      <cast_shadows>1</cast_shadows>
+      <pose frame="">0 0 300 0 0 0</pose>
+      <diffuse>1 1 1 1</diffuse>
+      <specular>0 0 0 1</specular>
+      <attenuation>
+        <range>1000</range>
+        <constant>1</constant>
+        <linear>0</linear>
+        <quadratic>0</quadratic>
+      </attenuation>
+      <direction>0 1 -1</direction>
+    </light>
+    <physics type='ode'>
+      <ode>
+        <solver>
+          <type>quick</type>
+          <iters>1000</iters>
+          <sor>1.3</sor>
+        </solver>
+        <constraints>
+          <cfm>0</cfm>
+          <erp>0.2</erp>
+          <contact_max_correcting_vel>100</contact_max_correcting_vel>
+          <contact_surface_layer>0.001</contact_surface_layer>
+        </constraints>
+      </ode>
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1</real_time_factor>
+      <real_time_update_rate>1000</real_time_update_rate>
+    </physics>
+    <scene>
+      <ambient>0.8 0.8 0.8 1</ambient>
+      <background>0.3 0.3 0.3 1</background>
+      <shadows>0</shadows>
+    </scene>
+    <plugin name="ros_interface_plugin" filename="librotors_gazebo_ros_interface_plugin.so"/>
+    <plugin name="gazebo_ros_state" filename="libgazebo_ros_state.so"/>
+    <spherical_coordinates>
+      <surface_model>EARTH_WGS84</surface_model>
+      <latitude_deg>0</latitude_deg>
+      <longitude_deg>0</longitude_deg>
+      <elevation>0</elevation>
+      <heading_deg>0</heading_deg>
+    </spherical_coordinates>
+    <state world_name="default">
+      <sim_time>4176 536000000</sim_time>
+      <real_time>49 494850140</real_time>
+      <wall_time>1541177620 221891024</wall_time>
+      <iterations>48963</iterations>
+      <model name="map">
+        <pose frame="">0 0 0 0 0 0</pose>
+        <scale>1 1 1</scale>
+        <link name="link">
+          <pose frame="">0 0 0 0 0 0</pose>
+          <velocity>0 0 0 0 0 0</velocity>
+          <acceleration>0 0 0 0 0 0</acceleration>
+          <wrench>0 0 0 0 0 0</wrench>
+        </link>
+      </model>
+      <light name="sun">
+        <pose frame="">0 0 300 0 0 0</pose>
+      </light>
+    </state>
+    <gui fullscreen="0">
+      <camera name="user_camera">
+        <pose frame="">0 0 150 0 1.5708 0</pose>
+        <view_controller>orbit</view_controller>
+        <projection_type>perspective</projection_type>
+      </camera>
+    </gui>
+    <gravity>0 0 -9.81</gravity>
+    <magnetic_field>0 0 0</magnetic_field>
+    <atmosphere type="adiabatic"/>
+    <model name="map">
+      <static>1</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <mesh>
+              <uri>model://campus/meshes/campus.dae</uri>
+            </mesh>
+          </geometry>
+          <max_contacts>10</max_contacts>
+          <surface>
+            <contact>
+              <ode/>
+            </contact>
+            <bounce/>
+            <friction>
+              <torsional>
+                <ode/>
+              </torsional>
+              <ode/>
+            </friction>
+          </surface>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <mesh>
+              <uri>model://campus/meshes/campus.dae</uri>
+            </mesh>
+          </geometry>
+        </visual>
+        <self_collide>0</self_collide>
+        <kinematic>0</kinematic>
+      </link>
+      <pose frame="">0 0 0 0 0 0</pose>
+    </model>
+      <model name="bound_wall_0">
+      <static>true</static>
+      <pose>-15.90 -42.53 2.27 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.40 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.40 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_1">
+      <static>true</static>
+      <pose>-16.50 -42.13 2.25 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_2">
+      <static>true</static>
+      <pose>-18.10 -41.73 2.26 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>3.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>3.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_3">
+      <static>true</static>
+      <pose>-19.10 -41.33 2.25 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>4.00 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>4.00 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_4">
+      <static>true</static>
+      <pose>-20.30 -40.93 2.25 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.40 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.40 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_5">
+      <static>true</static>
+      <pose>-21.30 -40.53 2.26 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.00 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.00 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_6">
+      <static>true</static>
+      <pose>-21.70 -40.13 2.25 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.00 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.00 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_7">
+      <static>true</static>
+      <pose>-22.10 -39.73 2.25 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_8">
+      <static>true</static>
+      <pose>-22.50 -39.33 2.25 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_9">
+      <static>true</static>
+      <pose>-22.50 -38.93 2.25 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_10">
+      <static>true</static>
+      <pose>-22.70 -38.53 2.26 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_11">
+      <static>true</static>
+      <pose>-22.90 -38.13 2.25 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_12">
+      <static>true</static>
+      <pose>-23.10 -37.73 2.25 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_13">
+      <static>true</static>
+      <pose>-23.50 -37.33 2.25 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_14">
+      <static>true</static>
+      <pose>-23.90 -36.93 2.25 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_15">
+      <static>true</static>
+      <pose>-24.50 -36.53 2.25 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.00 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.00 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_16">
+      <static>true</static>
+      <pose>-24.90 -36.13 2.25 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.00 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.00 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_17">
+      <static>true</static>
+      <pose>-25.30 -35.73 0.07 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_18">
+      <static>true</static>
+      <pose>-25.70 -35.33 2.25 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_19">
+      <static>true</static>
+      <pose>-25.70 -34.93 2.25 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_20">
+      <static>true</static>
+      <pose>-25.90 -34.53 2.27 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_21">
+      <static>true</static>
+      <pose>-25.90 -34.13 2.26 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_22">
+      <static>true</static>
+      <pose>-26.10 -33.73 2.25 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_23">
+      <static>true</static>
+      <pose>-26.10 -33.33 2.25 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_24">
+      <static>true</static>
+      <pose>-26.30 -32.93 2.26 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_25">
+      <static>true</static>
+      <pose>-26.50 -32.53 2.26 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_26">
+      <static>true</static>
+      <pose>-26.50 -32.13 2.25 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_27">
+      <static>true</static>
+      <pose>-26.90 -31.73 2.27 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_28">
+      <static>true</static>
+      <pose>-27.10 -31.33 2.25 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_29">
+      <static>true</static>
+      <pose>-27.30 -30.93 2.25 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_30">
+      <static>true</static>
+      <pose>-27.90 -30.53 2.25 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_31">
+      <static>true</static>
+      <pose>-24.50 -33.33 0.15 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.40 2.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.40 2.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_32">
+      <static>true</static>
+      <pose>-28.90 -30.13 2.25 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.40 2.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.40 2.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_33">
+      <static>true</static>
+      <pose>-33.70 -29.73 2.36 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.40 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.40 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_34">
+      <static>true</static>
+      <pose>-33.50 -29.33 2.26 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_35">
+      <static>true</static>
+      <pose>-34.10 -28.93 2.27 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.00 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.00 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_36">
+      <static>true</static>
+      <pose>-34.50 -28.53 2.25 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.00 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.00 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_37">
+      <static>true</static>
+      <pose>-35.10 -28.13 2.26 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_38">
+      <static>true</static>
+      <pose>-35.70 -27.73 2.25 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.00 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.00 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_39">
+      <static>true</static>
+      <pose>-36.30 -27.33 2.24 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.40 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.40 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_40">
+      <static>true</static>
+      <pose>-36.70 -26.93 2.25 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_41">
+      <static>true</static>
+      <pose>-36.90 -26.53 2.25 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.40 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.40 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_42">
+      <static>true</static>
+      <pose>-36.70 -25.53 2.22 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>3.60 2.80 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>3.60 2.80 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_43">
+      <static>true</static>
+      <pose>3.10 -22.93 -0.63 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.40 2.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.40 2.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_44">
+      <static>true</static>
+      <pose>-29.50 -22.53 2.10 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_45">
+      <static>true</static>
+      <pose>-28.70 -22.13 1.97 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_46">
+      <static>true</static>
+      <pose>-27.30 -21.73 1.91 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_47">
+      <static>true</static>
+      <pose>-26.30 -21.33 1.97 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_48">
+      <static>true</static>
+      <pose>-24.90 -20.93 2.01 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_49">
+      <static>true</static>
+      <pose>-24.10 -20.53 2.11 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_50">
+      <static>true</static>
+      <pose>-22.70 -20.13 2.20 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_51">
+      <static>true</static>
+      <pose>-21.70 -19.73 2.38 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_52">
+      <static>true</static>
+      <pose>-20.90 -19.33 2.40 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_53">
+      <static>true</static>
+      <pose>-20.10 -18.93 2.37 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_54">
+      <static>true</static>
+      <pose>-19.50 -18.53 2.30 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_55">
+      <static>true</static>
+      <pose>-19.10 -18.13 2.35 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_56">
+      <static>true</static>
+      <pose>-18.70 -17.73 2.29 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_57">
+      <static>true</static>
+      <pose>-18.50 -17.33 2.38 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.40 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.40 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_58">
+      <static>true</static>
+      <pose>-18.10 -16.93 2.27 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.40 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.40 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_59">
+      <static>true</static>
+      <pose>3.90 -22.53 -0.58 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.40 2.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.40 2.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_60">
+      <static>true</static>
+      <pose>4.70 -22.53 -0.52 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.40 2.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.40 2.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_61">
+      <static>true</static>
+      <pose>46.10 -22.13 1.53 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>5.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>5.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_62">
+      <static>true</static>
+      <pose>45.70 -21.73 1.54 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>6.40 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>6.40 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_63">
+      <static>true</static>
+      <pose>41.90 -21.33 1.55 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>4.40 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>4.40 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_64">
+      <static>true</static>
+      <pose>41.10 -20.93 1.52 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>4.40 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>4.40 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_65">
+      <static>true</static>
+      <pose>39.50 -20.53 1.54 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.00 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.00 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_66">
+      <static>true</static>
+      <pose>39.10 -20.13 1.56 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_67">
+      <static>true</static>
+      <pose>38.70 -19.73 1.61 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_68">
+      <static>true</static>
+      <pose>2.70 -19.33 -0.34 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.40 2.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.40 2.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_69">
+      <static>true</static>
+      <pose>2.30 -18.13 -0.29 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.40 2.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.40 2.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_70">
+      <static>true</static>
+      <pose>19.50 -17.13 2.25 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.40 2.80 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.40 2.80 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_71">
+      <static>true</static>
+      <pose>1.50 -16.93 -0.22 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.40 2.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.40 2.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_72">
+      <static>true</static>
+      <pose>-17.30 -14.53 1.65 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>3.20 5.60 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>3.20 5.60 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_73">
+      <static>true</static>
+      <pose>-1.70 -16.13 1.61 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.00 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.00 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_74">
+      <static>true</static>
+      <pose>-1.70 -15.73 1.58 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>5.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>5.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_75">
+      <static>true</static>
+      <pose>-3.50 -15.33 1.60 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>3.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>3.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_76">
+      <static>true</static>
+      <pose>0.30 -15.33 1.59 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>3.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>3.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_77">
+      <static>true</static>
+      <pose>-4.50 -14.93 1.61 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.00 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.00 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_78">
+      <static>true</static>
+      <pose>0.70 -14.93 1.61 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.00 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.00 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_79">
+      <static>true</static>
+      <pose>-4.50 -14.53 1.62 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.00 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.00 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_80">
+      <static>true</static>
+      <pose>0.50 -14.53 1.63 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_81">
+      <static>true</static>
+      <pose>-3.70 -14.13 1.62 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>3.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>3.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_82">
+      <static>true</static>
+      <pose>-0.10 -14.13 1.63 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_83">
+      <static>true</static>
+      <pose>-2.90 -13.73 1.62 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_84">
+      <static>true</static>
+      <pose>-0.10 -13.73 1.63 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_85">
+      <static>true</static>
+      <pose>-1.30 -13.33 1.63 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_86">
+      <static>true</static>
+      <pose>-1.10 -12.93 1.63 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.40 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.40 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_87">
+      <static>true</static>
+      <pose>-0.90 -12.53 1.64 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.40 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.40 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_88">
+      <static>true</static>
+      <pose>37.30 -15.53 1.63 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.80 3.60 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.80 3.60 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_89">
+      <static>true</static>
+      <pose>28.10 -12.93 1.59 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>3.60 4.00 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>3.60 4.00 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_90">
+      <static>true</static>
+      <pose>-15.90 -12.93 1.62 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_91">
+      <static>true</static>
+      <pose>-15.90 -12.53 1.62 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_92">
+      <static>true</static>
+      <pose>-15.70 -12.13 1.61 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_93">
+      <static>true</static>
+      <pose>-15.70 -11.73 1.60 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_94">
+      <static>true</static>
+      <pose>-15.30 -11.33 1.58 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_95">
+      <static>true</static>
+      <pose>-15.30 -10.93 1.56 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_96">
+      <static>true</static>
+      <pose>-14.70 -10.53 1.55 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_97">
+      <static>true</static>
+      <pose>-14.30 -10.13 1.52 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.40 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.40 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_98">
+      <static>true</static>
+      <pose>-13.50 -9.73 1.52 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.40 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.40 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_99">
+      <static>true</static>
+      <pose>-12.90 -9.33 1.55 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.00 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.00 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_100">
+      <static>true</static>
+      <pose>-12.50 -8.93 1.57 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_101">
+      <static>true</static>
+      <pose>-12.10 -8.53 1.59 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_102">
+      <static>true</static>
+      <pose>-12.10 -8.13 1.56 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_103">
+      <static>true</static>
+      <pose>-11.70 -7.73 1.58 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_104">
+      <static>true</static>
+      <pose>-11.70 -7.33 1.56 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_105">
+      <static>true</static>
+      <pose>-11.10 -6.93 1.56 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_106">
+      <static>true</static>
+      <pose>-10.90 -6.53 1.52 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.00 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.00 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_107">
+      <static>true</static>
+      <pose>-10.10 -6.13 1.54 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.00 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.00 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_108">
+      <static>true</static>
+      <pose>-9.70 -5.73 1.55 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.00 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.00 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_109">
+      <static>true</static>
+      <pose>-9.10 -5.33 1.56 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_110">
+      <static>true</static>
+      <pose>-8.70 -4.93 1.55 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_111">
+      <static>true</static>
+      <pose>-7.90 -4.53 1.54 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.40 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.40 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_112">
+      <static>true</static>
+      <pose>-7.10 -4.13 1.52 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.40 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.40 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_113">
+      <static>true</static>
+      <pose>-6.10 -3.73 1.54 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_114">
+      <static>true</static>
+      <pose>-3.30 -3.73 1.63 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.00 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.00 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_115">
+      <static>true</static>
+      <pose>-11.50 -3.33 1.52 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>4.00 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>4.00 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_116">
+      <static>true</static>
+      <pose>-4.30 -3.33 1.56 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>4.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>4.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_117">
+      <static>true</static>
+      <pose>-11.30 -2.93 1.52 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>6.00 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>6.00 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_118">
+      <static>true</static>
+      <pose>-4.90 -2.93 1.53 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>6.00 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>6.00 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_119">
+      <static>true</static>
+      <pose>-14.30 -2.53 1.56 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>3.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>3.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_120">
+      <static>true</static>
+      <pose>-6.10 -2.53 1.55 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>8.40 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>8.40 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_121">
+      <static>true</static>
+      <pose>-14.70 -2.13 1.60 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.40 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.40 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_122">
+      <static>true</static>
+      <pose>-8.10 -2.13 1.63 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.00 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.00 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_123">
+      <static>true</static>
+      <pose>-15.70 -1.73 1.66 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.40 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.40 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_124">
+      <static>true</static>
+      <pose>39.70 -10.13 1.63 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_125">
+      <static>true</static>
+      <pose>40.10 -9.73 1.61 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>3.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>3.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_126">
+      <static>true</static>
+      <pose>40.30 -9.33 1.58 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>3.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>3.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_127">
+      <static>true</static>
+      <pose>38.70 -8.93 1.60 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_128">
+      <static>true</static>
+      <pose>41.70 -8.93 1.57 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_129">
+      <static>true</static>
+      <pose>38.70 -8.53 1.59 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_130">
+      <static>true</static>
+      <pose>42.30 -8.53 1.55 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.00 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.00 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_131">
+      <static>true</static>
+      <pose>38.30 -8.13 1.60 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_132">
+      <static>true</static>
+      <pose>42.70 -8.13 1.53 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.00 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.00 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_133">
+      <static>true</static>
+      <pose>38.10 -7.73 1.59 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_134">
+      <static>true</static>
+      <pose>43.10 -7.73 1.53 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_135">
+      <static>true</static>
+      <pose>37.90 -7.33 1.59 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_136">
+      <static>true</static>
+      <pose>43.30 -7.33 1.53 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_137">
+      <static>true</static>
+      <pose>37.50 -6.93 1.60 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_138">
+      <static>true</static>
+      <pose>43.30 -6.93 1.52 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_139">
+      <static>true</static>
+      <pose>37.30 -6.53 1.59 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_140">
+      <static>true</static>
+      <pose>43.30 -6.53 1.50 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_141">
+      <static>true</static>
+      <pose>36.90 -6.13 1.59 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_142">
+      <static>true</static>
+      <pose>43.30 -6.13 1.48 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_143">
+      <static>true</static>
+      <pose>36.70 -5.73 1.61 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_144">
+      <static>true</static>
+      <pose>43.30 -5.73 1.45 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_145">
+      <static>true</static>
+      <pose>37.30 -5.33 1.58 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_146">
+      <static>true</static>
+      <pose>43.50 -5.33 1.45 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_147">
+      <static>true</static>
+      <pose>37.30 -4.93 1.60 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_148">
+      <static>true</static>
+      <pose>43.50 -4.93 1.43 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_149">
+      <static>true</static>
+      <pose>38.10 -4.53 1.57 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_150">
+      <static>true</static>
+      <pose>43.70 -4.53 1.50 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_151">
+      <static>true</static>
+      <pose>38.50 -4.13 1.56 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.40 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.40 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_152">
+      <static>true</static>
+      <pose>43.90 -4.13 1.50 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_153">
+      <static>true</static>
+      <pose>39.50 -3.73 1.55 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_154">
+      <static>true</static>
+      <pose>43.90 -3.73 1.50 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_155">
+      <static>true</static>
+      <pose>40.30 -3.33 1.56 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_156">
+      <static>true</static>
+      <pose>44.10 -3.33 1.54 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_157">
+      <static>true</static>
+      <pose>41.50 -2.93 1.56 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_158">
+      <static>true</static>
+      <pose>44.10 -2.93 1.56 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_159">
+      <static>true</static>
+      <pose>42.90 -2.53 1.58 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>4.00 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>4.00 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_160">
+      <static>true</static>
+      <pose>43.30 -2.13 1.61 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.40 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.40 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_161">
+      <static>true</static>
+      <pose>43.90 -1.73 1.64 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.40 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.40 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_162">
+      <static>true</static>
+      <pose>15.10 -6.53 -0.21 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.40 2.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.40 2.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_163">
+      <static>true</static>
+      <pose>55.70 -5.33 1.62 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_164">
+      <static>true</static>
+      <pose>55.30 -4.93 1.55 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_165">
+      <static>true</static>
+      <pose>55.10 -4.53 1.54 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.00 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.00 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_166">
+      <static>true</static>
+      <pose>54.50 -4.13 1.56 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_167">
+      <static>true</static>
+      <pose>54.10 -3.73 1.56 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_168">
+      <static>true</static>
+      <pose>53.50 -3.33 1.58 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.00 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.00 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_169">
+      <static>true</static>
+      <pose>52.90 -2.93 1.63 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_170">
+      <static>true</static>
+      <pose>54.30 -2.93 1.59 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_171">
+      <static>true</static>
+      <pose>54.50 -2.53 1.58 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_172">
+      <static>true</static>
+      <pose>54.90 -2.13 1.56 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_173">
+      <static>true</static>
+      <pose>55.10 -1.73 1.58 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_174">
+      <static>true</static>
+      <pose>55.30 -1.33 1.60 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_175">
+      <static>true</static>
+      <pose>55.30 -0.93 1.61 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_176">
+      <static>true</static>
+      <pose>55.30 -0.53 1.62 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_177">
+      <static>true</static>
+      <pose>55.30 -0.13 1.62 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_178">
+      <static>true</static>
+      <pose>54.10 0.27 1.60 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>3.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>3.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_179">
+      <static>true</static>
+      <pose>53.90 0.67 1.54 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>3.60 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>3.60 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_180">
+      <static>true</static>
+      <pose>52.70 1.07 1.56 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_181">
+      <static>true</static>
+      <pose>52.30 1.47 1.56 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_182">
+      <static>true</static>
+      <pose>52.30 1.87 1.53 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_183">
+      <static>true</static>
+      <pose>52.10 2.27 1.57 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_184">
+      <static>true</static>
+      <pose>52.10 2.67 1.57 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_185">
+      <static>true</static>
+      <pose>52.10 3.07 1.56 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_186">
+      <static>true</static>
+      <pose>51.90 3.47 1.56 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_187">
+      <static>true</static>
+      <pose>52.10 3.87 1.56 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_188">
+      <static>true</static>
+      <pose>52.10 4.27 1.56 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_189">
+      <static>true</static>
+      <pose>52.10 4.67 1.57 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_190">
+      <static>true</static>
+      <pose>52.10 5.07 1.57 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_191">
+      <static>true</static>
+      <pose>52.10 5.47 1.57 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_192">
+      <static>true</static>
+      <pose>52.10 5.87 1.56 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_193">
+      <static>true</static>
+      <pose>52.10 6.27 1.56 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_194">
+      <static>true</static>
+      <pose>51.90 6.67 1.55 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_195">
+      <static>true</static>
+      <pose>51.90 7.07 1.55 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_196">
+      <static>true</static>
+      <pose>51.70 7.47 1.57 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_197">
+      <static>true</static>
+      <pose>51.50 7.87 1.56 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_198">
+      <static>true</static>
+      <pose>51.50 8.27 1.55 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_199">
+      <static>true</static>
+      <pose>51.10 8.67 1.57 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_200">
+      <static>true</static>
+      <pose>51.10 9.07 1.56 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_201">
+      <static>true</static>
+      <pose>50.70 9.47 1.58 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_202">
+      <static>true</static>
+      <pose>50.70 9.87 1.59 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>1.20 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>1.20 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_203">
+      <static>true</static>
+      <pose>50.50 10.27 1.59 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.80 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.80 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_204">
+      <static>true</static>
+      <pose>50.70 10.67 1.59 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.40 0.40 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.40 0.40 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_205">
+      <static>true</static>
+      <pose>-0.90 5.87 1.60 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>3.20 3.20 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>3.20 3.20 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_206">
+      <static>true</static>
+      <pose>0.50 7.27 1.51 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>2.80 3.60 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>2.80 3.60 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="bound_wall_207">
+      <static>true</static>
+      <pose>3.90 12.67 2.00 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>4.00 4.80 5.00</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>4.00 4.80 5.00</size></box></geometry>
+          <material><ambient>0.55 0.08 0.08 1</ambient><diffuse>0.55 0.08 0.08 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+  </world>
+</sdf>

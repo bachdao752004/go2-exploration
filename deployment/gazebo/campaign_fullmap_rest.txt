@@ -1,0 +1,9 @@
+# Remaining full maps (order chosen 2026-12-21 23:20): forest spawn1-3, tunnel spawn1-3, indoor spawn3 last.
+# deployment/gazebo/campaign.sh deployment/gazebo/campaign_fullmap_rest.txt  (finished runs are skipped)
+forest_fullmap.world     loco1  3600      -67.00    71.29  0.51   spawn1  scene_2_forest
+forest_fullmap.world     loco1  3600       79.80   -72.71  0.51   spawn2  scene_2_forest
+forest_fullmap.world     loco1  3600        1.80    -3.91  0.51   spawn3  scene_2_forest
+tunnel_fullmap.world     loco1  3600      226.61   -48.42  0.50   spawn1  scene_4_tunnel
+tunnel_fullmap.world     loco1  3600      -10.19    28.78  0.50   spawn2  scene_4_tunnel
+tunnel_fullmap.world     loco1  3600       87.41  -126.02  0.50   spawn3  scene_4_tunnel
+indoor_fullmap.world     loco1  3600       61.93     5.42  0.51   spawn3  scene_3_indoor

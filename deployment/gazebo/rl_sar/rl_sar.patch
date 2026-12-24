@@ -1,0 +1,666 @@
+diff --git a/policy/go2/himloco/config.yaml b/policy/go2/himloco/config.yaml
+index 465c5e7..bdf8b75 100644
+--- a/policy/go2/himloco/config.yaml
++++ b/policy/go2/himloco/config.yaml
+@@ -42,7 +42,7 @@ go2/himloco:
+   ang_vel_scale: 0.25
+   dof_pos_scale: 1.0
+   dof_vel_scale: 0.05
+-  commands_scale: [2.0, 2.0, 0.25]
++  commands_scale: [2.0, 2.0, 0.5]
+   torque_limits: [33.5, 33.5, 33.5,
+                   33.5, 33.5, 33.5,
+                   33.5, 33.5, 33.5,
+diff --git a/policy/go2/robot_lab/config.yaml b/policy/go2/robot_lab/config.yaml
+index 560e000..4d83430 100644
+--- a/policy/go2/robot_lab/config.yaml
++++ b/policy/go2/robot_lab/config.yaml
+@@ -20,10 +20,10 @@ go2/robot_lab:
+           20.0, 20.0, 20.0,
+           20.0, 20.0, 20.0,
+           20.0, 20.0, 20.0]
+-  rl_kd: [0.5, 0.5, 0.5,
+-          0.5, 0.5, 0.5,
+-          0.5, 0.5, 0.5,
+-          0.5, 0.5, 0.5]
++  rl_kd: [0.8, 0.8, 0.8,
++          0.8, 0.8, 0.8,
++          0.8, 0.8, 0.8,
++          0.8, 0.8, 0.8]
+   fixed_kp: [80.0, 80.0, 80.0,
+              80.0, 80.0, 80.0,
+              80.0, 80.0, 80.0,
+diff --git a/src/rl_sar/CMakeLists.txt b/src/rl_sar/CMakeLists.txt
+index b3995fe..14ed075 100644
+--- a/src/rl_sar/CMakeLists.txt
++++ b/src/rl_sar/CMakeLists.txt
+@@ -602,6 +602,8 @@ if(NOT USE_CMAKE)
+     elseif($ENV{ROS_DISTRO} MATCHES "foxy|humble")
+         install(PROGRAMS
+             scripts/actuator_net.py
++            scripts/odom_tf_broadcaster.py
++            scripts/xacro_strip_xml_comments.py
+             DESTINATION lib/${PROJECT_NAME}
+         )
+     endif()
+diff --git a/src/rl_sar/fsm_robot/fsm_go2.hpp b/src/rl_sar/fsm_robot/fsm_go2.hpp
+index 29dfbf6..b087ec8 100644
+--- a/src/rl_sar/fsm_robot/fsm_go2.hpp
++++ b/src/rl_sar/fsm_robot/fsm_go2.hpp
+@@ -8,6 +8,7 @@
+ 
+ #include "fsm.hpp"
+ #include "rl_sdk.hpp"
++#include <cstdlib>
+ 
+ namespace go2_fsm
+ {
+@@ -161,8 +162,10 @@ public:
+         percent_transition = 0.0f;
+         rl.episode_length_buf = 0;
+ 
+-        // read params from yaml
+-        rl.config_name = "himloco";
++        // read params from yaml; RL_SAR_GO2_POLICY picks another policy dir under policy/go2/
++        // (1_project deployment/gazebo: reasan_loco1). Default unchanged: himloco.
++        const char* policy_env = std::getenv("RL_SAR_GO2_POLICY");
++        rl.config_name = (policy_env != nullptr && policy_env[0] != '\0') ? policy_env : "himloco";
+         std::string robot_config_path = rl.robot_name + "/" + rl.config_name;
+         try
+         {
+@@ -184,7 +187,6 @@ public:
+ 
+         if (!rl.rl_init_done) rl.rl_init_done = true;
+ 
+-        std::cout << "\r\033[K" << std::flush << LOGGER::INFO << "RL Controller [" << rl.config_name << "] x:" << rl.control.x << " y:" << rl.control.y << " yaw:" << rl.control.yaw << std::flush;
+         RLControl();
+     }
+ 
+diff --git a/src/rl_sar/include/rl_sim.hpp b/src/rl_sar/include/rl_sim.hpp
+index 7b71e36..04e2d4e 100644
+--- a/src/rl_sar/include/rl_sim.hpp
++++ b/src/rl_sar/include/rl_sim.hpp
+@@ -24,6 +24,9 @@
+ #include <filesystem>
+ #include <fstream>
+ #include <stdexcept>
++#include <chrono>
++#include <atomic>
++#include <cstdint>
+ 
+ #if defined(USE_ROS1)
+ #include <ros/ros.h>
+@@ -100,6 +103,11 @@ private:
+     void JoyCallback(const sensor_msgs::Joy::ConstPtr &msg);
+ #elif defined(USE_ROS2)
+     sensor_msgs::msg::Imu gazebo_imu;
++    // RL_SAR_SIM_TIME_POLICY=1: step the policy every dt*decimation of SIM time (stamps of /imu), not wall
++    // time, so a Gazebo running slower than real time still sees the policy at its training rate.
++    bool sim_time_policy = false;
++    std::atomic<int64_t> imu_stamp_ns{0};
++    int64_t last_policy_stamp_ns = 0;
+     geometry_msgs::msg::Twist cmd_vel;
+     sensor_msgs::msg::Joy joy_msg;
+     robot_msgs::msg::RobotCommand robot_command_publisher_msg;
+@@ -119,6 +127,9 @@ private:
+     void RobotStateCallback(const robot_msgs::msg::RobotState::SharedPtr msg);
+     void JoyCallback(const sensor_msgs::msg::Joy::SharedPtr msg);
+ #endif
++    std::chrono::steady_clock::time_point last_cmd_vel_time;
++    bool cmd_vel_received = false;
++    double cmd_vel_timeout_sec = 5.0;
+ 
+     // others
+     std::string gazebo_model_name;
+diff --git a/src/rl_sar/launch/gazebo.launch.py b/src/rl_sar/launch/gazebo.launch.py
+index 62c535a..1e2282a 100644
+--- a/src/rl_sar/launch/gazebo.launch.py
++++ b/src/rl_sar/launch/gazebo.launch.py
+@@ -2,48 +2,100 @@
+ # SPDX-License-Identifier: Apache-2.0
+ 
+ import os
++import subprocess
++import tempfile
+ from launch import LaunchDescription
+-from launch.actions import IncludeLaunchDescription, DeclareLaunchArgument
++from launch.actions import IncludeLaunchDescription, DeclareLaunchArgument, RegisterEventHandler, OpaqueFunction
++from launch.event_handlers import OnProcessExit
+ from launch.launch_description_sources import PythonLaunchDescriptionSource
+-from launch.substitutions import LaunchConfiguration, TextSubstitution, Command
++from launch.substitutions import TextSubstitution
+ from launch_ros.actions import Node
+ from launch_ros.parameter_descriptions import ParameterValue
+-from ament_index_python.packages import get_package_share_directory
++from ament_index_python.packages import PackageNotFoundError, get_package_prefix, get_package_share_directory
+ 
+ 
+-def generate_launch_description():
+-    rname = LaunchConfiguration("rname")
+-
+-    wname = "stairs"
+-    robot_name = ParameterValue(Command(["echo -n ", rname]), value_type=str)
+-    ros_namespace = ParameterValue(Command(["echo -n ", "/", rname, "_gazebo"]), value_type=str)
+-    gazebo_model_name = ParameterValue(Command(["echo -n ", rname, "_gazebo"]), value_type=str)
+-
+-    robot_description = ParameterValue(
+-        Command([
+-            "xacro ",
+-            Command(["echo -n ", Command(["ros2 pkg prefix ", rname, "_description"])]),
+-            "/share/", rname, "_description/xacro/robot.xacro"
+-        ]),
+-        value_type=str
+-    )
++def launch_setup(context, *_args, **_kwargs):
++    rname = context.launch_configurations["rname"]
++    world = context.launch_configurations["world"]
++    gui = context.launch_configurations["gui"]
++    spawn_x = context.launch_configurations["spawn_x"]
++    spawn_y = context.launch_configurations["spawn_y"]
++    spawn_z = context.launch_configurations["spawn_z"]
++
++    desc_pkg = f"{rname}_description"
++    try:
++        desc_share = get_package_share_directory(desc_pkg)
++    except PackageNotFoundError as ex:
++        raise RuntimeError(
++            f'Package "{desc_pkg}" was not found. Install/build that package and '
++            f'"source install/setup.bash" before launching (check: ros2 pkg prefix {desc_pkg}).'
++        ) from ex
++
++    xacro_path = os.path.join(desc_share, "xacro", "robot.xacro")
++    if not os.path.isfile(xacro_path):
++        raise RuntimeError(f"Missing robot xacro: {xacro_path}")
++
++    try:
++        rl_prefix = get_package_prefix("rl_sar")
++    except PackageNotFoundError as ex:
++        raise RuntimeError(
++            'Package "rl_sar" was not found. Source the workspace that contains rl_sar.'
++        ) from ex
++
++    strip_script = os.path.join(rl_prefix, "lib", "rl_sar", "xacro_strip_xml_comments.py")
++    if not os.path.isfile(strip_script):
++        raise RuntimeError(
++            f"Missing {strip_script}; rebuild rl_sar so xacro_strip_xml_comments.py is installed."
++        )
++
++    # Strip XML comments: gazebo_ros2_control passes URDF via argv; <!-- --> breaks rcl_parse_arguments.
++    try:
++        proc = subprocess.run(
++            ["python3", strip_script, xacro_path],
++            check=True,
++            capture_output=True,
++            text=True,
++        )
++    except subprocess.CalledProcessError as ex:
++        raise RuntimeError(
++            f"xacro/strip failed ({strip_script} {xacro_path}):\n{ex.stderr or ex.stdout}"
++        ) from ex
++
++    urdf_xml = proc.stdout
++    if not urdf_xml.strip():
++        raise RuntimeError("xacro/strip produced empty URDF.")
++
++    # Same string for RSP and for Gazebo spawn. Use -file for spawn instead of -topic so we do not
++    # depend on DDS matching robot_state_publisher vs spawn_entity QoS on /robot_description.
++    robot_description = ParameterValue(urdf_xml, value_type=str)
++
++    fd, spawn_urdf_file = tempfile.mkstemp(prefix="rl_sar_gazebo_", suffix=".urdf", text=True)
++    try:
++        with os.fdopen(fd, "w") as tf:
++            tf.write(urdf_xml)
++    except Exception:
++        os.unlink(spawn_urdf_file)
++        raise
+ 
+     robot_state_publisher_node = Node(
+         package="robot_state_publisher",
+         executable="robot_state_publisher",
+         name="robot_state_publisher",
+         output="screen",
+-        parameters=[{"robot_description": robot_description}],
++        parameters=[
++            {"robot_description": robot_description},
++            {"use_sim_time": True},
++        ],
+     )
+ 
++    world_file = os.path.join(get_package_share_directory("rl_sar"), "worlds", world)
+     gazebo = IncludeLaunchDescription(
+         PythonLaunchDescriptionSource(
+             os.path.join(get_package_share_directory("gazebo_ros"), "launch", "gazebo.launch.py")
+         ),
+         launch_arguments={
+-            # "verbose": "true",
+-            # "pause": "true",  # Not Available
+-            "world": os.path.join(get_package_share_directory("rl_sar"), "worlds", wname + ".world"),
++            "world": world_file,
++            "gui": gui,
+         }.items(),
+     )
+ 
+@@ -51,59 +103,95 @@ def generate_launch_description():
+         package="gazebo_ros",
+         executable="spawn_entity.py",
+         arguments=[
+-            "-topic", "/robot_description",
++            "-file", spawn_urdf_file,
+             "-entity", "robot_model",
+-            "-z", "1.0",
++            "-x", spawn_x,
++            "-y", spawn_y,
++            "-z", spawn_z,
+         ],
+         output="screen",
+     )
+ 
+     joint_state_broadcaster_node = Node(
+         package="controller_manager",
+-        executable='spawner.py' if os.environ.get('ROS_DISTRO', '') == 'foxy' else 'spawner',
++        executable="spawner.py" if os.environ.get("ROS_DISTRO", "") == "foxy" else "spawner",
+         arguments=["joint_state_broadcaster"],
+         output="screen",
+     )
+ 
+-    robot_joint_controller_node = Node(
+-        package="controller_manager",
+-        executable='spawner.py' if os.environ.get('ROS_DISTRO', '') == 'foxy' else 'spawner',
+-        arguments=["robot_joint_controller"],
+-        output="screen",
+-    )
+-
+     joy_node = Node(
+-        package='joy',
+-        executable='joy_node',
+-        name='joy_node',
+-        output='screen',
+-        parameters=[{
+-            'deadzone': 0.1,
+-            'autorepeat_rate': 0.0,
+-        }],
++        package="joy",
++        executable="joy_node",
++        name="joy_node",
++        output="screen",
++        parameters=[
++            {
++                "deadzone": 0.1,
++                "autorepeat_rate": 0.0,
++            }
++        ],
+     )
+ 
+     param_node = Node(
+         package="demo_nodes_cpp",
+         executable="parameter_blackboard",
+         name="param_node",
+-        parameters=[{
+-            "robot_name": robot_name,
+-            "gazebo_model_name": gazebo_model_name,
+-        }],
++        parameters=[
++            {
++                "robot_name": rname,
++                "gazebo_model_name": f"{rname}_gazebo",
++            }
++        ],
+     )
+ 
+-    return LaunchDescription([
+-        DeclareLaunchArgument(
+-            "rname",
+-            description="Robot name (e.g., a1, go2)",
+-            default_value=TextSubstitution(text=""),
+-        ),
++    odom_tf_broadcaster_node = Node(
++        package="rl_sar",
++        executable="odom_tf_broadcaster.py",
++        name="odom_tf_broadcaster",
++        output="screen",
++        parameters=[{"use_sim_time": True}],
++    )
++
++    return [
+         robot_state_publisher_node,
+         gazebo,
+         spawn_entity,
+-        joint_state_broadcaster_node,
+-        # robot_joint_controller_node,  # Spawn in rl_sim.cpp
++        RegisterEventHandler(
++            OnProcessExit(
++                target_action=spawn_entity,
++                on_exit=[joint_state_broadcaster_node],
++            )
++        ),
+         joy_node,
+         param_node,
+-    ])
++        odom_tf_broadcaster_node,
++    ]
++
++
++def generate_launch_description():
++    return LaunchDescription(
++        [
++            DeclareLaunchArgument(
++                "rname",
++                description="Robot name (e.g., a1, go2)",
++                default_value="go2",
++            ),
++            DeclareLaunchArgument(
++                "world",
++                description="World file name in rl_sar/worlds (e.g., earth.world, stairs.world)",
++                default_value=TextSubstitution(text="stairs.world"),
++            ),
++            DeclareLaunchArgument(
++                "gui",
++                description="If false, only gzserver runs (use when gzclient crashes on GPU/Wayland).",
++                default_value="true",
++            ),
++            DeclareLaunchArgument("spawn_x", default_value="0.0",
++                                  description="Robot spawn X position in the world frame."),
++            DeclareLaunchArgument("spawn_y", default_value="0.0",
++                                  description="Robot spawn Y position in the world frame."),
++            DeclareLaunchArgument("spawn_z", default_value="0.5",
++                                  description="Robot spawn Z position (height above ground)."),
++            OpaqueFunction(function=launch_setup),
++        ]
++    )
+diff --git a/src/rl_sar/library/core/rl_sdk/rl_sdk.cpp b/src/rl_sar/library/core/rl_sdk/rl_sdk.cpp
+index 4969a6f..c5ce57f 100644
+--- a/src/rl_sar/library/core/rl_sdk/rl_sdk.cpp
++++ b/src/rl_sar/library/core/rl_sdk/rl_sdk.cpp
+@@ -591,7 +591,10 @@ void RLFSMState::RLControl()
+     std::vector<float> _output_dof_pos, _output_dof_vel;
+     if (rl.output_dof_pos_queue.try_pop(_output_dof_pos) && rl.output_dof_vel_queue.try_pop(_output_dof_vel))
+     {
+-        for (int i = 0; i < rl.params.Get<int>("num_of_dofs"); ++i)
++        const int num_of_dofs = rl.params.Get<int>("num_of_dofs");
++        const std::vector<float> rl_kp = rl.params.Get<std::vector<float>>("rl_kp");   // once, not per joint
++        const std::vector<float> rl_kd = rl.params.Get<std::vector<float>>("rl_kd");
++        for (int i = 0; i < num_of_dofs; ++i)
+         {
+             if (!_output_dof_pos.empty())
+             {
+@@ -601,8 +604,8 @@ void RLFSMState::RLControl()
+             {
+                 fsm_command->motor_command.dq[i] = _output_dof_vel[i];
+             }
+-            fsm_command->motor_command.kp[i] = rl.params.Get<std::vector<float>>("rl_kp")[i];
+-            fsm_command->motor_command.kd[i] = rl.params.Get<std::vector<float>>("rl_kd")[i];
++            fsm_command->motor_command.kp[i] = rl_kp[i];
++            fsm_command->motor_command.kd[i] = rl_kd[i];
+             fsm_command->motor_command.tau[i] = 0;
+         }
+     }
+diff --git a/src/rl_sar/src/rl_sim.cpp b/src/rl_sar/src/rl_sim.cpp
+index 33fc31a..135acfa 100644
+--- a/src/rl_sar/src/rl_sim.cpp
++++ b/src/rl_sar/src/rl_sim.cpp
+@@ -7,6 +7,7 @@
+ 
+ RL_Sim::RL_Sim(int argc, char **argv)
+ {
++    this->last_cmd_vel_time = std::chrono::steady_clock::now();
+ #if defined(USE_ROS1)
+     this->ang_vel_axis = "world";
+     ros::NodeHandle nh;
+@@ -150,8 +151,20 @@ RL_Sim::RL_Sim(int argc, char **argv)
+ #endif
+ 
+     // loop
++    float rl_period = this->params.Get<float>("dt") * this->params.Get<int>("decimation");
++#if defined(USE_ROS2)
++    {
++        const char* sim_time_env = std::getenv("RL_SAR_SIM_TIME_POLICY");
++        this->sim_time_policy = sim_time_env != nullptr && sim_time_env[0] == '1';
++        if (this->sim_time_policy)
++        {
++            rl_period = this->params.Get<float>("dt");   // poll; RunModel steps on sim time
++            std::cout << LOGGER::INFO << "Policy stepped on sim time (/imu stamps)" << std::endl;
++        }
++    }
++#endif
+     this->loop_control = std::make_shared<LoopFunc>("loop_control", this->params.Get<float>("dt"), std::bind(&RL_Sim::RobotControl, this));
+-    this->loop_rl = std::make_shared<LoopFunc>("loop_rl", this->params.Get<float>("dt") * this->params.Get<int>("decimation"), std::bind(&RL_Sim::RunModel, this));
++    this->loop_rl = std::make_shared<LoopFunc>("loop_rl", rl_period, std::bind(&RL_Sim::RunModel, this));
+     this->loop_control->start();
+     this->loop_rl->start();
+ 
+@@ -270,23 +283,30 @@ void RL_Sim::GetState(RobotState<float> *state)
+     state->imu.gyroscope[1] = angular_velocity.y;
+     state->imu.gyroscope[2] = angular_velocity.z;
+ 
+-    for (int i = 0; i < this->params.Get<int>("num_of_dofs"); ++i)
++    const int num_of_dofs = this->params.Get<int>("num_of_dofs");
++    const std::vector<int> joint_mapping = this->params.Get<std::vector<int>>("joint_mapping");
++    for (int i = 0; i < num_of_dofs; ++i)
+     {
+ #if defined(USE_ROS1)
+         state->motor_state.q[i] = this->joint_positions[this->params.Get<std::vector<std::string>>("joint_controller_names")[this->params.Get<std::vector<int>>("joint_mapping")[i]]];
+         state->motor_state.dq[i] = this->joint_velocities[this->params.Get<std::vector<std::string>>("joint_controller_names")[this->params.Get<std::vector<int>>("joint_mapping")[i]]];
+         state->motor_state.tau_est[i] = this->joint_efforts[this->params.Get<std::vector<std::string>>("joint_controller_names")[this->params.Get<std::vector<int>>("joint_mapping")[i]]];
+ #elif defined(USE_ROS2)
+-        state->motor_state.q[i] = this->robot_state_subscriber_msg.motor_state[this->params.Get<std::vector<int>>("joint_mapping")[i]].q;
+-        state->motor_state.dq[i] = this->robot_state_subscriber_msg.motor_state[this->params.Get<std::vector<int>>("joint_mapping")[i]].dq;
+-        state->motor_state.tau_est[i] = this->robot_state_subscriber_msg.motor_state[this->params.Get<std::vector<int>>("joint_mapping")[i]].tau_est;
++        const auto &motor_state = this->robot_state_subscriber_msg.motor_state[joint_mapping[i]];
++        state->motor_state.q[i] = motor_state.q;
++        state->motor_state.dq[i] = motor_state.dq;
++        state->motor_state.tau_est[i] = motor_state.tau_est;
+ #endif
+     }
+ }
+ 
+ void RL_Sim::SetCommand(const RobotCommand<float> *command)
+ {
+-    for (int i = 0; i < this->params.Get<int>("num_of_dofs"); ++i)
++    // Params::Get converts the YAML node on every call: read the mapping once per call, not 5x per joint
++    // (the 200 Hz control loop otherwise spends ~4 ms per tick in yaml-cpp).
++    const int num_of_dofs = this->params.Get<int>("num_of_dofs");
++    const std::vector<int> joint_mapping = this->params.Get<std::vector<int>>("joint_mapping");
++    for (int i = 0; i < num_of_dofs; ++i)
+     {
+ #if defined(USE_ROS1)
+         this->joint_publishers_commands[this->params.Get<std::vector<int>>("joint_mapping")[i]].q = command->motor_command.q[i];
+@@ -295,11 +315,12 @@ void RL_Sim::SetCommand(const RobotCommand<float> *command)
+         this->joint_publishers_commands[this->params.Get<std::vector<int>>("joint_mapping")[i]].kd = command->motor_command.kd[i];
+         this->joint_publishers_commands[this->params.Get<std::vector<int>>("joint_mapping")[i]].tau = command->motor_command.tau[i];
+ #elif defined(USE_ROS2)
+-        this->robot_command_publisher_msg.motor_command[this->params.Get<std::vector<int>>("joint_mapping")[i]].q = command->motor_command.q[i];
+-        this->robot_command_publisher_msg.motor_command[this->params.Get<std::vector<int>>("joint_mapping")[i]].dq = command->motor_command.dq[i];
+-        this->robot_command_publisher_msg.motor_command[this->params.Get<std::vector<int>>("joint_mapping")[i]].kp = command->motor_command.kp[i];
+-        this->robot_command_publisher_msg.motor_command[this->params.Get<std::vector<int>>("joint_mapping")[i]].kd = command->motor_command.kd[i];
+-        this->robot_command_publisher_msg.motor_command[this->params.Get<std::vector<int>>("joint_mapping")[i]].tau = command->motor_command.tau[i];
++        auto &motor_command = this->robot_command_publisher_msg.motor_command[joint_mapping[i]];
++        motor_command.q = command->motor_command.q[i];
++        motor_command.dq = command->motor_command.dq[i];
++        motor_command.kp = command->motor_command.kp[i];
++        motor_command.kd = command->motor_command.kd[i];
++        motor_command.tau = command->motor_command.tau[i];
+ #endif
+     }
+ 
+@@ -373,6 +394,7 @@ void RL_Sim::ModelStatesCallback(const gazebo_msgs::ModelStates::ConstPtr &msg)
+ void RL_Sim::GazeboImuCallback(const sensor_msgs::msg::Imu::SharedPtr msg)
+ {
+     this->gazebo_imu = *msg;
++    this->imu_stamp_ns.store(static_cast<int64_t>(msg->header.stamp.sec) * 1000000000LL + msg->header.stamp.nanosec);
+ }
+ #endif
+ 
+@@ -385,6 +407,8 @@ void RL_Sim::CmdvelCallback(
+ )
+ {
+     this->cmd_vel = *msg;
++    this->last_cmd_vel_time = std::chrono::steady_clock::now();
++    this->cmd_vel_received = true;
+ }
+ 
+ void RL_Sim::JoyCallback(
+@@ -457,21 +481,93 @@ void RL_Sim::RobotStateCallback(const robot_msgs::msg::RobotState::SharedPtr msg
+ 
+ void RL_Sim::RunModel()
+ {
++#if defined(USE_ROS2)
++    if (this->sim_time_policy)
++    {
++        const int64_t now_ns = this->imu_stamp_ns.load();
++        const int64_t step_ns = static_cast<int64_t>(
++            1e9 * this->params.Get<float>("dt") * this->params.Get<int>("decimation") + 0.5);
++        if (now_ns == 0) return;                                   // no sim time yet
++        if (this->last_policy_stamp_ns != 0 && now_ns >= this->last_policy_stamp_ns
++            && now_ns - this->last_policy_stamp_ns < step_ns - step_ns / 4) return;
++        this->last_policy_stamp_ns = now_ns;                       // also resets after a world reset
++    }
++#endif
+     if (this->rl_init_done && simulation_running)
+     {
+         this->episode_length_buf += 1;
+         this->obs.ang_vel = this->robot_state.imu.gyroscope;
+         this->obs.commands = {this->control.x, this->control.y, this->control.yaw};
++        std::string command_source = "keyboard";
+         if (this->control.navigation_mode)
+         {
+-            this->obs.commands = {(float)this->cmd_vel.linear.x, (float)this->cmd_vel.linear.y, (float)this->cmd_vel.angular.z};
++            const auto now = std::chrono::steady_clock::now();
++            const double cmd_age_sec = std::chrono::duration<double>(now - this->last_cmd_vel_time).count();
++            if (this->cmd_vel_received && cmd_age_sec <= this->cmd_vel_timeout_sec)
++            {
++                this->obs.commands = {(float)this->cmd_vel.linear.x, (float)this->cmd_vel.linear.y, (float)this->cmd_vel.angular.z};
++                command_source = "cmd_vel";
++            }
++            else
++            {
++                // Deadman behavior: if no recent cmd_vel, force stop.
++                this->obs.commands = {0.0f, 0.0f, 0.0f};
++                command_source = "cmd_vel_timeout";
++            }
+         }
++        auto apply_deadband = [](float value, float threshold) -> float
++        {
++            return (std::abs(value) < threshold) ? 0.0f : value;
++        };
++        // Light anti-drift filter for near-zero commands.
++        this->obs.commands[0] = apply_deadband(this->obs.commands[0], 0.05f);
++        this->obs.commands[1] = apply_deadband(this->obs.commands[1], 0.05f);
++        this->obs.commands[2] = apply_deadband(this->obs.commands[2], 0.08f);
++        std::cout << "\r\033[K" << std::flush
++                  << LOGGER::INFO
++                  << "RL Controller [" << this->config_name << "] "
++                  << "src:" << command_source
++                  << " x:" << this->obs.commands[0]
++                  << " y:" << this->obs.commands[1]
++                  << " yaw:" << this->obs.commands[2]
++                  << std::flush;
+         this->obs.base_quat = this->robot_state.imu.quaternion;
+         this->obs.dof_pos = this->robot_state.motor_state.q;
+         this->obs.dof_vel = this->robot_state.motor_state.dq;
+ 
++        // obs.actions keeps the RAW policy output (it is the "actions" observation of the next step).
++        // Optional action_smoothing = w: the applied action is w * a + (1 - w) * a_prev, as in REASAN's
++        // loco_1 training env (w = 0.8). Configs without the key are unchanged.
++        const std::vector<float> prev_raw_actions = this->obs.actions;
+         this->obs.actions = this->Forward();
+-        this->ComputeOutput(this->obs.actions, this->output_dof_pos, this->output_dof_vel, this->output_dof_tau);
++        std::vector<float> applied_actions = this->obs.actions;
++        if (this->params.Has("action_smoothing") && prev_raw_actions.size() == applied_actions.size())
++        {
++            const float w = this->params.Get<float>("action_smoothing");
++            for (size_t i = 0; i < applied_actions.size(); ++i)
++            {
++                applied_actions[i] = w * applied_actions[i] + (1.0f - w) * prev_raw_actions[i];
++            }
++        }
++        // Optional warmup_steps / rampin_steps (1_project deployment/gazebo, recurrent policies): for the first
++        // warmup_steps policy steps after entering RL the policy runs on the real observations (and its own last
++        // output) while the robot is held at default_dof_pos, so its LSTM state settles instead of the robot
++        // executing the cold-start output (REASAN loco_1: |a| up to ~3, i.e. 0.75 rad, which flips the Gazebo
++        // Go2 at 50 Hz). The applied action is then faded in over rampin_steps. Configs without the keys: no-op.
++        if (this->params.Has("warmup_steps"))
++        {
++            const long warm = this->params.Get<int>("warmup_steps");
++            const long ramp = this->params.Has("rampin_steps") ? this->params.Get<int>("rampin_steps") : 0;
++            const long k = static_cast<long>(this->episode_length_buf) - 1;
++            float gain = 1.0f;
++            if (k < warm) gain = 0.0f;
++            else if (k < warm + ramp) gain = static_cast<float>(k - warm + 1) / static_cast<float>(ramp + 1);
++            if (gain < 1.0f)
++            {
++                for (auto &a : applied_actions) a *= gain;
++            }
++        }
++        this->ComputeOutput(applied_actions, this->output_dof_pos, this->output_dof_vel, this->output_dof_tau);
+ 
+         if (!this->output_dof_pos.empty())
+         {
+diff --git a/src/robot_joint_controller/ros2/include/robot_joint_controller_group.hpp b/src/robot_joint_controller/ros2/include/robot_joint_controller_group.hpp
+index 2050b1e..a5f4016 100644
+--- a/src/robot_joint_controller/ros2/include/robot_joint_controller_group.hpp
++++ b/src/robot_joint_controller/ros2/include/robot_joint_controller_group.hpp
+@@ -87,6 +87,11 @@ protected:
+     robot_msgs::msg::RobotCommand last_command_;
+     robot_msgs::msg::RobotState last_state_;
+     ServoCommand servo_command_;
++    // RL_SAR_DC_MOTOR="saturation_effort,velocity_limit[,effort_limit]": clip each joint torque to the DC motor
++    // torque-speed curve of Isaac Lab's DCMotorCfg (what REASAN loco_1 was trained with); unset = off
++    double dc_sat_ = 0.0;
++    double dc_vlim_ = 0.0;
++    double dc_effort_ = 0.0;
+     std::vector<urdf::JointConstSharedPtr> joints_urdf_;
+     rclcpp::Client<rcl_interfaces::srv::GetParameters>::SharedPtr robot_description_client_;
+     rclcpp::Subscription<robot_msgs::msg::RobotCommand>::SharedPtr joints_command_subscriber_;
+diff --git a/src/robot_joint_controller/ros2/src/robot_joint_controller_group.cpp b/src/robot_joint_controller/ros2/src/robot_joint_controller_group.cpp
+index e900ce6..37f8801 100644
+--- a/src/robot_joint_controller/ros2/src/robot_joint_controller_group.cpp
++++ b/src/robot_joint_controller/ros2/src/robot_joint_controller_group.cpp
+@@ -1,6 +1,9 @@
+ #include "robot_joint_controller_group.hpp"
+ #include "hardware_interface/types/hardware_interface_type_values.hpp"
+ #include <pluginlib/class_list_macros.hpp>
++#include <cstdio>
++#include <cstdlib>
++#include <iostream>
+ 
+ namespace robot_joint_controller
+ {
+@@ -19,6 +22,24 @@ RobotJointControllerGroup::RobotJointControllerGroup()
+ #if defined(ROS_DISTRO_HUMBLE)
+ CallbackReturn RobotJointControllerGroup::on_init()
+ {
++    const char *dc = std::getenv("RL_SAR_DC_MOTOR");
++    if (dc != nullptr && dc[0] != '\0')
++    {
++        double sat = 0.0, vlim = 0.0, effort = 0.0;
++        const int n = std::sscanf(dc, "%lf,%lf,%lf", &sat, &vlim, &effort);
++        if (n >= 2 && sat > 0.0 && vlim > 0.0)
++        {
++            dc_sat_ = sat;
++            dc_vlim_ = vlim;
++            dc_effort_ = (n >= 3 && effort > 0.0) ? effort : sat;
++            std::cout << "[robot_joint_controller] DC motor model: saturation " << dc_sat_ << " Nm, velocity limit "
++                      << dc_vlim_ << " rad/s, effort limit " << dc_effort_ << " Nm" << std::endl;
++        }
++        else
++        {
++            std::cerr << "[robot_joint_controller] ignoring RL_SAR_DC_MOTOR='" << dc << "' (want sat,vlim[,effort])" << std::endl;
++        }
++    }
+     return CallbackReturn::SUCCESS;
+ }
+ #endif
+@@ -263,6 +284,13 @@ void RobotJointControllerGroup::UpdateFunc(const double &period_seconds)
+         currentVel[index] = (currentPos[index] - (double)(last_state_.motor_state[index].q)) / period_seconds;
+         calcTorque[index] = servo_command_.pos_stiffness * (servo_command_.pos - currentPos[index]) + servo_command_.vel_stiffness * (servo_command_.vel - currentVel[index]) + servo_command_.torque;
+         EffortLimit(calcTorque[index], index);
++        if (dc_vlim_ > 0.0)
++        {
++            // DC motor torque-speed curve (Isaac Lab DCMotorCfg): less torque the faster the joint turns
++            const double tmax = std::clamp(dc_sat_ * (1.0 - currentVel[index] / dc_vlim_), 0.0, dc_effort_);
++            const double tmin = std::clamp(dc_sat_ * (-1.0 - currentVel[index] / dc_vlim_), -dc_effort_, 0.0);
++            calcTorque[index] = std::clamp(calcTorque[index], tmin, tmax);
++        }
+ 
+         command_interfaces_[index].set_value(calcTorque[index]);
+ 

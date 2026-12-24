@@ -1,0 +1,46 @@
+<?xml version="1.0"?>
+<!-- Third-person "chase" camera for videos of headless Gazebo runs (1_project deployment/gazebo,
+     ./run.sh gazebo with GZ_VIDEO=1 sets GO2_CHASE_CAM=true; robot.xacro includes this file only then).
+     gzserver renders it off-screen (needs DISPLAY); gazebo_bridge video_recorder turns it into an MP4.
+     The link is lumped into the trunk by the fixed joint: mass 1e-6 kg keeps the trunk inertia unchanged
+     (2.3 m lever arm -> 5e-6 kg m^2); no collision, no visual, so the LiDAR does not see it. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <link name="chase_cam_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.000001"/>
+      <inertia ixx="1e-9" ixy="0" ixz="0" iyy="1e-9" iyz="0" izz="1e-9"/>
+    </inertial>
+  </link>
+  <joint name="chase_cam_joint" type="fixed">
+    <origin xyz="-1.8 0 1.3" rpy="0 0.55 0"/>
+    <parent link="trunk"/>
+    <child link="chase_cam_link"/>
+  </joint>
+  <gazebo reference="chase_cam_link">
+    <sensor name="chase_cam" type="camera">
+      <always_on>true</always_on>
+      <update_rate>5</update_rate>
+      <visualize>false</visualize>
+      <camera>
+        <horizontal_fov>1.4</horizontal_fov>
+        <image>
+          <width>640</width>
+          <height>360</height>
+          <format>R8G8B8</format>
+        </image>
+        <clip>
+          <near>0.1</near>
+          <far>80</far>
+        </clip>
+      </camera>
+      <plugin name="chase_cam_plugin" filename="libgazebo_ros_camera.so">
+        <ros>
+          <namespace>/</namespace>
+        </ros>
+        <camera_name>chase_cam</camera_name>
+        <frame_name>chase_cam_link</frame_name>
+      </plugin>
+    </sensor>
+  </gazebo>
+</robot>

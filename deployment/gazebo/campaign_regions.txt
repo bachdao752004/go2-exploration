@@ -1,0 +1,22 @@
+# Bounded regions, three per scene: <scene>_bounded (campaign.sh defaults) + <scene>_bounded2/3 below.
+# Boxes drawn on the full-map top-down views; cut with gt/make_region.py (indoor/tunnel: seal from the CMU world;
+# forest: fence + --prune 1.6 from gt/fix_forest_world.py's forest_full.world). Seed = the largest free component
+# of the box, cell nearest the box centre. Spawn = the region's far end (gt/far_spawn.py: walkable point farthest
+# from the region centre, >= 1 m clearance, floor level), so exploration sweeps the region from one end.
+# Same stack settings and budget everywhere: nothing here is tuned per scene or region.
+#
+# world                   loco   budget  spawn x y z          # make_region: mode  box x0 x1 y0 y1  seed       region
+# tunnel_bounded.world    loco1  3600    165.81 -232.82 0.50   # seal   -22.0 168.7 -235.1 -161.2  73.4 -201.2  3207 m2
+indoor_bounded2.world     loco1  3600    80.33 52.22 0.50         # seal   33.6 87.3 -29.8 70.6       60.3 18.6    1310 m2
+indoor_bounded3.world     loco1  3600    77.13 18.62 0.51         # seal   75.0 128.7 -29.8 70.6      93.1 20.2     568 m2
+tunnel_bounded2.world     loco1  3600    191.41 -228.82 0.50   # seal   156.9 232.5 -233.3 -36.9   194.6 -136.8 4739 m2
+tunnel_bounded3.world     loco1  3600    75.41 -120.42 0.50     # seal   61.5 158.6 -122.7 61.9     110.2 -30.4  4667 m2
+forest_bounded2.world     loco1  3600    79.80 -33.51 0.51        # fence  2.4 81.4 -34.4 54.2        41.8 10.5    5512 m2
+forest_bounded3.world     loco1  3600    -67.40 71.29 0.51       # fence  -70.1 24.1 -12.9 74.2      -23.0 30.5   6674 m2
+# garage (CMU multi-storey car park): ground floor only (--floor 0.3: ground within 0.3 m of z = 0; the ramp to
+# the upper decks is sealed, the stack's 2-D map is one floor). gt/gt_garage_full.npz is the ground floor only
+# (free cells with ground within 0.3 m of z = 0, 5217 m2); gt/gt_garage_allfloors.npz is the make_gt_grid.py grid of
+# every deck projected to 2-D (6280 m2). make_region --floor 0.3 gives the same regions from either.
+garage_bounded.world      loco1  3600    24.42 71.63 0.78         # seal --floor 0.3  -16.3 75.7 70.5 118.8   29.6 94.8   1821 m2
+garage_bounded2.world     loco1  3600    52.42 18.43 0.64         # seal --floor 0.3  -20.5 69.7 5.9 89.3     12.4 47.6   2239 m2
+garage_bounded3.world     loco1  3600    52.42 14.03 0.64         # seal --floor 0.3  -8.5 81.9 -25.2 16.9    36.8 -4.0   2000 m2

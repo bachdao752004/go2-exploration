@@ -6,62 +6,46 @@ stack runs closed-loop in Gazebo, without a GPU: 48 runs, all reaching 95 % of t
 
 ![indoor full map, spawn 2, 25x](docs/figures/gazebo_indoor_fullmap.gif)
 
-```mermaid
-flowchart TB
-    subgraph GZ["Gazebo Classic + rl_sar"]
-        ROBOT["Unitree Go2<br/>16-beam LiDAR, ground-truth odometry"]
-        LOCO["<b>loco_1</b> (RL)<br/>velocity command to joint targets"]
-        LOCO --> ROBOT
-    end
-
-    subgraph PERC["Perception"]
-        RELAY["cloud_relay<br/>drops hits on the robot's body"]
-        OCTO["OctoMap<br/>2-D occupancy map"]
-        RAYS["ray estimation<br/>nearby obstacles"]
-        RELAY -- "/lidar/points" --> OCTO
-        RELAY -- "/lidar/points" --> RAYS
-    end
-
-    subgraph GLOB["Global: where to explore next"]
-        GRAPH["exploration graph<br/>nodes, frontiers, blocked edges"]
-        POLICY["<b>ARiADNE+</b> (RL)<br/>graph attention policy"]
-        FALL["frontier fallback<br/>only when the policy is stuck"]
-        GRAPH --> POLICY
-        GRAPH -. "stuck" .-> FALL
-    end
-
-    subgraph IFACE["Interface"]
-        SPLIT["sub-goal splitter<br/>A* cut, or waypoint as is (direct mode)"]
-        MON["outcome monitor<br/>reached / blocked / timeout / fell"]
-    end
-
-    subgraph LOCAL["Local: how to get there"]
-        NAV["<b>REASAN nav</b> (RL)<br/>goal to velocity"]
-        FILTER["<b>REASAN filter</b> (RL)<br/>collision avoidance"]
-        GATE["cmd_gate<br/>zero until ready, clamp"]
-        NAV -- "/navigation_vel_cmd" --> FILTER
-        FILTER -- "/cmd_vel" --> GATE
-    end
-
-    ROBOT -- "/velodyne_points" --> RELAY
-    OCTO -- "/projected_map" --> GRAPH
-    POLICY -- "/way_point" --> SPLIT
-    FALL -. "/way_point" .-> SPLIT
-    SPLIT -- "/navigation_goal" --> NAV
-    SPLIT -- "/navigation_goal" --> MON
-    RAYS -- "/estimated_rays" --> NAV
-    RAYS -- "/estimated_rays" --> FILTER
-    GATE -- "/cmd_vel_loco" --> LOCO
-    MON -- "/nav_outcome" --> SPLIT
-    SPLIT -- "/waypoint_outcome" --> GRAPH
-
-    classDef rl fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
-    classDef fb fill:#fef3c7,stroke:#b45309,color:#0f172a
-    class LOCO,POLICY,NAV,FILTER rl
-    class FALL fb
+```
+┌────────────────────────────────────────────────────────────────────────────────────────────┐
+│ Gazebo Classic + rl_sar                                                                    │
+│ Unitree Go2: 16-beam LiDAR, ground-truth /odom   ◀── joint targets ──   loco_1 [RL]        │
+└───────┬────────────────────────────────────────────────────────────────────────────────────┘
+        │ /velodyne_points                                                     ▲ /cmd_vel_loco
+        ▼                                                                      │
+┌──────────────────────────────┐                                  ┌────────────┴─────────────┐
+│ cloud_relay                  ├─ /lidar/points ──┐               │ cmd_gate                 │
+│ drops hits on the robot body │                  │               │ zero until ready, clamp  │
+└───────┬──────────────────────┘                  │               └──────────────────────────┘
+        │ /lidar/points                           │                            ▲ /cmd_vel
+        ▼                                         ▼                            │
+┌──────────────────────────────┐        ┌──────────────────┐      ┌────────────┴─────────────┐
+│ OctoMap                      │        │ ray estimation   ├─────▶│ REASAN filter [RL]       │
+│ 2-D occupancy map            │        │ nearby obstacles │      │ collision avoidance      │
+└───────┬──────────────────────┘        └─────────┬────────┘      └──────────────────────────┘
+        │ /projected_map                          │        /navigation_vel_cmd ▲
+        ▼                                         │                            │
+┌──────────────────────────────┐  /estimated_rays │               ┌────────────┴─────────────┐
+│ ARiADNE+ explorer [RL]       │                  └──────────────▶│ REASAN nav [RL]          │
+│ graph of nodes and frontiers │                                  │ goal → velocity command  │
+│ attention policy → waypoint  │                                  └──────────────────────────┘
+│ stuck? → frontier fallback   │                                               ▲
+└───────┬──────────────────────┘                                               │
+        │ /way_point        ▲ /waypoint_outcome                                │
+        ▼                   │                                                  │
+┌───────────────────────────┴──┐                                               │
+│ sub-goal splitter            ├──────── /navigation_goal ─────────────────────┘
+│ A* cut, or waypoint as is    │
+└───────┬──────────────────────┘
+        │ /navigation_goal  ▲ /nav_outcome
+        ▼                   │
+┌───────────────────────────┴──┐
+│ outcome monitor              │
+│ reached/blocked/timeout/fell │
+└──────────────────────────────┘
 ```
 
-Blue: learned policies. Yellow: the fallback. The explorer, navigator and monitor also read the robot's pose from
+[RL]: learned policies. The explorer, navigator and monitor also read the robot's pose from
 `/odom` (not drawn).
 
 - **Global (exploration):** [ARiADNE+](https://github.com/marmotlab/large-scale-DRL-exploration)
@@ -80,18 +64,25 @@ ARiADNE+ chooses every waypoint as long as the map keeps growing. The fallback s
 node sees a frontier any more, or the known area has stopped growing. It drives to the nearest reachable frontier
 and hands control back.
 
-```mermaid
-flowchart TD
-    A[planning step] --> B{"does any graph node<br/>see a frontier?"}
-    B -- "no, even at threshold 0" --> F
-    B -- yes --> C{"known area grew by less than 1 %<br/>over the last 300 s?"}
-    C -- no --> P[policy picks the next waypoint]
-    C -- "yes: stalled" --> F{"reachable frontier left<br/>on the map?"}
-    F -- "yes: nearest by path length" --> T["drive there in waypoints<br/>of at most 3.2 m"]
-    F -- "no, stalled" --> P
-    F -- "no, nothing in sight" --> D[Exploration Completed]
-    T -- "reached, blocked, timeout or<br/>60 s without progress" --> G["do not choose<br/>this frontier again"] --> A
-    T -- "robot fell or planning error" --> A
+```
+planning step
+ │
+ ▼
+Does any graph node see a frontier?
+ ├─ yes ─▶ Did the known area grow by 1 % or more over the last 300 s?
+ │          ├─ yes ─▶ POLICY picks the next waypoint
+ │          └─ no: stalled ──────────────┐
+ └─ no, even at threshold 0 ─────────────┤
+                                         ▼
+                      Is a reachable frontier left on the map?
+                       ├─ yes ─▶ FALLBACK drives to the nearest one by path length,
+                       │         in waypoints of at most 3.2 m
+                       │          ├─ reached, blocked, timeout, 60 s without progress
+                       │          │     ─▶ never choose it again ─▶ next planning step
+                       │          └─ robot fell, planning error
+                       │                ─▶ keep it as a candidate ─▶ next planning step
+                       └─ no ──▶ stalled: back to the POLICY
+                                 no node sees a frontier: Exploration Completed
 ```
 
 Used in 4 of the 48 runs. The rules and their reasons: [`deployment/gazebo`](deployment/gazebo/#explorer-safeguards).

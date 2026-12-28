@@ -120,8 +120,8 @@ Requirements: NVIDIA GPU, an Isaac Lab 2.3.2 conda env, an Isaac Sim 5.1 env, RO
 [`deployment/sim`](deployment/sim/)), and the files git does not carry (trained checkpoints):
 
 ```bash
-./run.sh pack                    # on a machine that has them -> ../1_project_untracked.tar
-tar -xf 1_project_untracked.tar  # on the GPU machine, inside the clone
+./run.sh pack                    # on a machine that has them -> ../go2_exploration_untracked.tar
+tar -xf go2_exploration_untracked.tar  # on the GPU machine, inside the clone
 ```
 
 Then:

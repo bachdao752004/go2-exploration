@@ -750,7 +750,7 @@ stage_test() {
 }
 
 stage_pack() {
-    local out="${1:-$ROOT/../1_project_untracked.tar}"
+    local out="${1:-$ROOT/../go2_exploration_untracked.tar}"
     say "packing git-ignored files the GPU machine needs -> $out"
     (cd "$ROOT" && tar -cf "$out" --exclude='__pycache__' \
         navigation/logs/rsl_rl/go2_lidar/*/model_*.pt \
@@ -761,7 +761,7 @@ stage_pack() {
         deployment/sim/vm_isaac.patch \
         results/explorer_baseline* )
     ls -lh "$out"
-    echo "on the GPU machine:  git clone <this repo> 1_project && cd 1_project && tar -xf 1_project_untracked.tar && ./run.sh"
+    echo "on the GPU machine:  git clone <this repo> go2_exploration && cd go2_exploration && tar -xf go2_exploration_untracked.tar && ./run.sh"
 }
 
 # ----------------------------------------------------------------------------------- main
